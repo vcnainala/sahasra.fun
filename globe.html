@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Globe — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ---------- 3D globe ---------- */
+    .globe-panel {
+      position: relative;
+      height: min(72vh, 640px);
+      background: #000;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    #globeViz { position: absolute; inset: 0; }
+
+    .globe-info {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      max-width: calc(100% - 36px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 2;
+      pointer-events: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #f5f5f7;
+      background: rgba(20, 20, 22, 0.72);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 10px 20px;
+    }
+
+    .globe-info b { font-weight: 600; }
+
+    .globe-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      text-align: center;
+      color: #a1a1a6;
+      font-size: 1rem;
+      line-height: 1.6;
+      padding: 24px;
+    }
+
+    /* ---------- explore ---------- */
+    .continents {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .chip {
+      font-family: var(--font);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--fill);
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.2s var(--ease);
+    }
+
+    .chip:hover { background: var(--fill-2); }
+    .chip:active { transform: scale(0.95); }
+    .chip.active { background: var(--ink); color: var(--bg); font-weight: 600; }
+
+    .countries {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .country {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+    }
+
+    .country:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .country:active { transform: scale(0.98); transition-duration: 0.1s; }
+
+    .country .flag { font-size: 2rem; flex: none; }
+
+    .country h3 {
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .country .cap {
+      margin-top: 1px;
+      font-size: 0.85rem;
+      color: var(--ink-2);
+    }
+
+    .country .cap b { font-weight: 600; color: var(--ink); }
+
+    /* ---------- quizzes ---------- */
+    .quiz {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: clamp(28px, 5vw, 44px);
+      text-align: center;
+    }
+
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 32px;
+    }
+
+    .quiz-top h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      letter-spacing: -0.01em;
+      text-align: left;
+    }
+
+    .big-flag {
+      font-size: clamp(4.5rem, 14vw, 7rem);
+      line-height: 1.2;
+      margin: 20px 0 28px;
+    }
+
+    .cap-question {
+      font-size: clamp(1.5rem, 4.5vw, 2.2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 36px 0 36px;
+    }
+
+    .cap-question .hl { color: var(--blue); }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .option {
+      font-family: var(--font);
+      font-size: 1.12rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      background: var(--fill);
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s var(--ease), color 0.2s;
+    }
+
+    .option:hover { background: var(--fill-2); }
+    .option:active { transform: scale(0.98); }
+    .option.right { background: var(--green); color: #fff; }
+    .option.wrong { background: color-mix(in srgb, var(--red) 18%, var(--fill)); animation: shake 0.35s; }
+
+    @keyframes shake {
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+
+    .feedback {
+      margin-top: 24px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      min-height: 1.5em;
+    }
+
+    .feedback.good { color: var(--green); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>The Globe.</h1>
+      <p class="lede">Our world has nearly 200 countries, each with its own flag and capital city. How many can you discover?</p>
+    </header>
+
+    <div class="seg" id="seg">
+      <button class="active" data-view="globe3d">3D Globe</button>
+      <button data-view="explore">Explore</button>
+      <button data-view="flags">Flag Quiz</button>
+      <button data-view="capitals">Capital Quiz</button>
+    </div>
+
+    <main>
+      <!-- 3D globe -->
+      <section class="view active" id="view-globe3d">
+        <div class="globe-panel">
+          <div id="globeViz"></div>
+          <div class="globe-fallback" id="globe-fallback">
+            The 3D Earth needs an internet connection to load its satellite pictures.<br />
+            Try the Explore tab in the meantime!
+          </div>
+          <div class="globe-info" id="globe-info">Drag to spin the Earth · tap a yellow dot to visit a country</div>
+        </div>
+      </section>
+
+      <!-- Explore -->
+      <section class="view" id="view-explore">
+        <div class="continents" id="continents"></div>
+        <div class="countries" id="countries"></div>
+      </section>
+
+      <!-- Flag quiz -->
+      <section class="view" id="view-flags">
+        <div class="quiz">
+          <div class="quiz-top">
+            <h2>Whose flag is this?</h2>
+            <span class="pill" id="flag-score">★ 0</span>
+          </div>
+          <div class="big-flag" id="big-flag"></div>
+          <div class="options" id="flag-options"></div>
+          <div class="feedback" id="flag-feedback"></div>
+        </div>
+      </section>
+
+      <!-- Capital quiz -->
+      <section class="view" id="view-capitals">
+        <div class="quiz">
+          <div class="quiz-top">
+            <h2>Find the capital city</h2>
+            <span class="pill" id="cap-score">★ 0</span>
+          </div>
+          <div class="cap-question" id="cap-question"></div>
+          <div class="options" id="cap-options"></div>
+          <div class="feedback" id="cap-feedback"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- WebGL globe engine (Three.js based). If offline, the page falls back gracefully. -->
+  <script src="https://unpkg.com/globe.gl@2"></script>
+  <script>
+    const COUNTRIES = [
+      /* Europe */
+      { c: "Europe", flag: "🇬🇧", name: "United Kingdom", capital: "London", lat: 51.51, lng: -0.13 },
+      { c: "Europe", flag: "🇩🇪", name: "Germany", capital: "Berlin", lat: 52.52, lng: 13.41 },
+      { c: "Europe", flag: "🇫🇷", name: "France", capital: "Paris", lat: 48.86, lng: 2.35 },
+      { c: "Europe", flag: "🇮🇹", name: "Italy", capital: "Rome", lat: 41.90, lng: 12.50 },
+      { c: "Europe", flag: "🇪🇸", name: "Spain", capital: "Madrid", lat: 40.42, lng: -3.70 },
+      { c: "Europe", flag: "🇳🇱", name: "Netherlands", capital: "Amsterdam", lat: 52.37, lng: 4.90 },
+      { c: "Europe", flag: "🇨🇭", name: "Switzerland", capital: "Bern", lat: 46.95, lng: 7.45 },
+      { c: "Europe", flag: "🇬🇷", name: "Greece", capital: "Athens", lat: 37.98, lng: 23.73 },
+      { c: "Europe", flag: "🇳🇴", name: "Norway", capital: "Oslo", lat: 59.91, lng: 10.75 },
+      { c: "Europe", flag: "🇵🇹", name: "Portugal", capital: "Lisbon", lat: 38.72, lng: -9.14 },
+      /* Asia */
+      { c: "Asia", flag: "🇮🇳", name: "India", capital: "New Delhi", lat: 28.61, lng: 77.21 },
+      { c: "Asia", flag: "🇯🇵", name: "Japan", capital: "Tokyo", lat: 35.68, lng: 139.65 },
+      { c: "Asia", flag: "🇨🇳", name: "China", capital: "Beijing", lat: 39.90, lng: 116.41 },
+      { c: "Asia", flag: "🇰🇷", name: "South Korea", capital: "Seoul", lat: 37.57, lng: 126.98 },
+      { c: "Asia", flag: "🇹🇭", name: "Thailand", capital: "Bangkok", lat: 13.76, lng: 100.50 },
+      { c: "Asia", flag: "🇻🇳", name: "Vietnam", capital: "Hanoi", lat: 21.03, lng: 105.83 },
+      { c: "Asia", flag: "🇸🇬", name: "Singapore", capital: "Singapore", lat: 1.35, lng: 103.82 },
+      { c: "Asia", flag: "🇦🇪", name: "United Arab Emirates", capital: "Abu Dhabi", lat: 24.45, lng: 54.38 },
+      { c: "Asia", flag: "🇹🇷", name: "Türkiye", label: "Turkey", capital: "Ankara", lat: 39.93, lng: 32.86 },
+      { c: "Asia", flag: "🇮🇩", name: "Indonesia", capital: "Jakarta", lat: -6.21, lng: 106.85 },
+      /* Africa */
+      { c: "Africa", flag: "🇪🇬", name: "Egypt", capital: "Cairo", lat: 30.04, lng: 31.24 },
+      { c: "Africa", flag: "🇰🇪", name: "Kenya", capital: "Nairobi", lat: -1.29, lng: 36.82 },
+      { c: "Africa", flag: "🇿🇦", name: "South Africa", capital: "Pretoria", lat: -25.75, lng: 28.23 },
+      { c: "Africa", flag: "🇳🇬", name: "Nigeria", capital: "Abuja", lat: 9.08, lng: 7.40 },
+      { c: "Africa", flag: "🇲🇦", name: "Morocco", capital: "Rabat", lat: 34.02, lng: -6.84 },
+      { c: "Africa", flag: "🇪🇹", name: "Ethiopia", capital: "Addis Ababa", lat: 9.03, lng: 38.74 },
+      { c: "Africa", flag: "🇬🇭", name: "Ghana", capital: "Accra", lat: 5.60, lng: -0.19 },
+      { c: "Africa", flag: "🇹🇿", name: "Tanzania", capital: "Dodoma", lat: -6.16, lng: 35.75 },
+      /* Americas */
+      { c: "Americas", flag: "🇺🇸", name: "United States", capital: "Washington, D.C.", lat: 38.91, lng: -77.04 },
+      { c: "Americas", flag: "🇨🇦", name: "Canada", capital: "Ottawa", lat: 45.42, lng: -75.70 },
+      { c: "Americas", flag: "🇲🇽", name: "Mexico", capital: "Mexico City", lat: 19.43, lng: -99.13 },
+      { c: "Americas", flag: "🇧🇷", name: "Brazil", capital: "Brasília", lat: -15.83, lng: -47.92 },
+      { c: "Americas", flag: "🇦🇷", name: "Argentina", capital: "Buenos Aires", lat: -34.60, lng: -58.38 },
+      { c: "Americas", flag: "🇵🇪", name: "Peru", capital: "Lima", lat: -12.05, lng: -77.04 },
+      { c: "Americas", flag: "🇨🇱", name: "Chile", capital: "Santiago", lat: -33.45, lng: -70.67 },
+      { c: "Americas", flag: "🇨🇴", name: "Colombia", capital: "Bogotá", lat: 4.71, lng: -74.07 },
+      /* Oceania */
+      { c: "Oceania", flag: "🇦🇺", name: "Australia", capital: "Canberra", lat: -35.28, lng: 149.13 },
+      { c: "Oceania", flag: "🇳🇿", name: "New Zealand", capital: "Wellington", lat: -41.29, lng: 174.78 },
+      { c: "Oceania", flag: "🇫🇯", name: "Fiji", capital: "Suva", lat: -18.14, lng: 178.44 },
+      { c: "Oceania", flag: "🇵🇬", name: "Papua New Guinea", capital: "Port Moresby", lat: -9.44, lng: 147.18 }
+    ];
+
+    const CONTINENTS = ["Europe", "Asia", "Africa", "Americas", "Oceania"];
+    const PRAISE = ["Yes — well done!", "Brilliant!", "You got it!", "Super!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+
+    /* view toggle */
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.view).classList.add("active");
+        speechSynthesis.cancel();
+        if (btn.dataset.view === "globe3d") initGlobe3D();
+      });
+    });
+
+    /* ---------- 3D globe ---------- */
+    let globeInited = false;
+    function initGlobe3D() {
+      if (globeInited) return;
+      globeInited = true;
+      const el = document.getElementById("globeViz");
+      const info = document.getElementById("globe-info");
+
+      if (typeof Globe === "undefined") {
+        document.getElementById("globe-fallback").style.display = "grid";
+        info.style.display = "none";
+        return;
+      }
+
+      const world = Globe()(el)
+        .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
+        .bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
+        .backgroundImageUrl("https://unpkg.com/three-globe/example/img/night-sky.png")
+        .showAtmosphere(true)
+        .atmosphereColor("#7fc4ff")
+        .atmosphereAltitude(0.18)
+        .labelsData(COUNTRIES)
+        .labelLat(d => d.lat)
+        .labelLng(d => d.lng)
+        .labelText(d => d.label || d.name)
+        .labelSize(1.05)
+        .labelDotRadius(0.5)
+        .labelColor(() => "#ffd54a")
+        .labelAltitude(0.01)
+        .labelResolution(2)
+        .onLabelClick(d => {
+          info.innerHTML = `${d.flag} <b>${d.name}</b> · Capital: <b>${d.capital}</b>`;
+          speak(`${d.name}. The capital of ${d.name} is ${d.capital}.`);
+          world.pointOfView({ lat: d.lat, lng: d.lng, altitude: 1.5 }, 900);
+        })
+        .width(el.clientWidth)
+        .height(el.clientHeight);
+
+      /* gentle spin until she grabs it */
+      world.controls().autoRotate = true;
+      world.controls().autoRotateSpeed = 0.55;
+      world.pointOfView({ lat: 25, lng: 15, altitude: 2.2 }, 0);
+      el.addEventListener("pointerdown", () => { world.controls().autoRotate = false; }, { once: true });
+
+      window.addEventListener("resize", () =>
+        world.width(el.clientWidth).height(el.clientHeight));
+    }
+    initGlobe3D();
+
+    /* ---------- explore ---------- */
+    const contBox = document.getElementById("continents");
+    const countryBox = document.getElementById("countries");
+
+    function showContinent(name) {
+      document.querySelectorAll(".chip").forEach(ch =>
+        ch.classList.toggle("active", ch.dataset.c === name));
+      countryBox.innerHTML = "";
+      COUNTRIES.filter(x => x.c === name).forEach(x => {
+        const card = document.createElement("div");
+        card.className = "country";
+        card.innerHTML = `
+          <span class="flag">${x.flag}</span>
+          <span>
+            <h3>${x.name}</h3>
+            <div class="cap">Capital · <b>${x.capital}</b></div>
+          </span>`;
+        card.addEventListener("click", () =>
+          speak(`${x.name}. The capital of ${x.name} is ${x.capital}.`));
+        countryBox.appendChild(card);
+      });
+    }
+
+    CONTINENTS.forEach(name => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.dataset.c = name;
+      b.textContent = name;
+      b.addEventListener("click", () => showContinent(name));
+      contBox.appendChild(b);
+    });
+    showContinent("Europe");
+
+    /* ---------- quiz helper ---------- */
+    function pickThree() {
+      const pool = [...COUNTRIES];
+      const picked = [];
+      while (picked.length < 3) picked.push(pool.splice(rand(pool.length), 1)[0]);
+      return picked;
+    }
+
+    function runQuiz(optsId, feedbackId, scoreRef, picked, answer, labelFn, sayRight, next) {
+      const box = document.getElementById(optsId);
+      const feedback = document.getElementById(feedbackId);
+      feedback.textContent = "";
+      feedback.classList.remove("good");
+      box.innerHTML = "";
+      picked.forEach(x => {
+        const b = document.createElement("button");
+        b.className = "option";
+        b.textContent = labelFn(x);
+        b.addEventListener("click", () => {
+          if (x === answer) {
+            b.classList.add("right");
+            scoreRef.value++;
+            scoreRef.el.textContent = "★ " + scoreRef.value;
+            feedback.textContent = PRAISE[rand(PRAISE.length)];
+            feedback.classList.add("good");
+            speak(sayRight);
+            setTimeout(next, 1600);
+          } else {
+            b.classList.add("wrong");
+            feedback.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    /* flag quiz */
+    const flagScore = { value: 0, el: document.getElementById("flag-score") };
+    function newFlagRound() {
+      const picked = pickThree();
+      const answer = picked[rand(3)];
+      document.getElementById("big-flag").textContent = answer.flag;
+      runQuiz("flag-options", "flag-feedback", flagScore, picked, answer,
+        x => x.name,
+        `Yes! That is the flag of ${answer.name}.`,
+        newFlagRound);
+    }
+    newFlagRound();
+
+    /* capital quiz */
+    const capScore = { value: 0, el: document.getElementById("cap-score") };
+    function newCapRound() {
+      const picked = pickThree();
+      const answer = picked[rand(3)];
+      document.getElementById("cap-question").innerHTML =
+        `${answer.flag} What is the capital of <span class="hl">${answer.name}</span>?`;
+      runQuiz("cap-options", "cap-feedback", capScore, picked, answer,
+        x => x.capital,
+        `Yes! The capital of ${answer.name} is ${answer.capital}.`,
+        newCapRound);
+    }
+    newCapRound();
+  </script>
+</body>
+</html>

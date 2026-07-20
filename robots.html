@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Word Robots — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+    .seg button { font-size: 1rem; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ---------- story stage ---------- */
+    .stage {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: clamp(24px, 4vw, 40px);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 420px;
+    }
+
+    .scene-viz {
+      flex: 1;
+      min-height: 220px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      font-size: clamp(2.6rem, 8vw, 4rem);
+    }
+
+    .scene-cap {
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      margin-top: 14px;
+    }
+
+    .navbtn {
+      font-family: var(--font);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: var(--fill);
+      color: var(--ink);
+      font-size: 1.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .navbtn:hover { background: var(--fill-2); }
+    .navbtn:active { transform: scale(0.92); }
+    .navbtn.primary { background: var(--blue); color: #fff; }
+
+    .soundbtn {
+      font-family: var(--font);
+      border: none;
+      background: var(--fill);
+      border-radius: 999px;
+      font-size: 1.4rem;
+      padding: 10px 22px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+    .soundbtn:hover { background: var(--fill-2); }
+    .soundbtn:active { transform: scale(0.93); }
+
+    .dots { display: flex; gap: 7px; }
+
+    .dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--fill-2);
+      transition: background 0.25s, transform 0.25s;
+    }
+
+    .dots span.on { background: var(--blue); transform: scale(1.3); }
+
+    /* book shelf picker */
+    .bookpick { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+
+    .bookpick button {
+      font-family: var(--font);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.2s var(--ease);
+    }
+
+    .bookpick button:active { transform: scale(0.96); }
+    .bookpick button.active { background: var(--ink); color: var(--bg); }
+    .bookpick .cov { font-size: 1.3rem; }
+
+    .ex-grid {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 16px 26px;
+      font-size: clamp(2rem, 6vw, 3rem);
+    }
+    .ex-grid span { animation: pop-pulse 2.6s ease-in-out infinite; }
+    .ex-grid span:nth-child(2n) { animation-delay: 0.5s; }
+    .ex-grid span:nth-child(3n) { animation-delay: 1s; }
+
+    /* board-book pages */
+    .scene-cap { font-size: clamp(1.7rem, 6vw, 2.6rem); }
+
+    .pageno {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      letter-spacing: 0.08em;
+    }
+
+    .word-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      background: var(--fill);
+      border-radius: 26px;
+      padding: 26px 38px;
+      font-size: clamp(2.4rem, 8vw, 3.6rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      animation: pop-pulse 3s ease-in-out infinite;
+    }
+
+    .sentence-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+
+    .sentence-row .sw {
+      background: var(--fill);
+      border-radius: 18px;
+      padding: 12px 20px;
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      animation: pop-pulse 3s ease-in-out infinite;
+    }
+    .sentence-row .sw:nth-child(2) { animation-delay: 0.4s; }
+    .sentence-row .sw:nth-child(3) { animation-delay: 0.8s; }
+    .sentence-row .se { font-size: clamp(2.4rem, 8vw, 3.4rem); }
+
+    .chat-mini { display: flex; flex-direction: column; gap: 16px; font-size: clamp(1.9rem, 6vw, 2.8rem); }
+    .chat-mini .cb {
+      background: var(--fill);
+      border-radius: 24px;
+      padding: 14px 26px;
+      animation: pop-pulse 3s ease-in-out infinite;
+    }
+    .chat-mini .cb.b { align-self: flex-end; background: color-mix(in srgb, var(--blue) 16%, var(--surface)); animation-delay: 1.5s; }
+
+    .sparkle-viz { position: relative; font-size: clamp(4rem, 12vw, 6rem); }
+    .sparkle-viz .sp {
+      position: absolute;
+      font-size: 0.45em;
+      animation: twinkle 2s ease-in-out infinite;
+    }
+    .sparkle-viz .sp.s1 { top: -18%; left: -30%; }
+    .sparkle-viz .sp.s2 { top: -10%; right: -34%; animation-delay: 0.6s; }
+    .sparkle-viz .sp.s3 { bottom: -14%; left: -14%; animation-delay: 1.2s; }
+    @keyframes twinkle { 0%, 100% { opacity: 0.2; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
+
+    .party { display: flex; gap: 20px; font-size: clamp(3rem, 10vw, 4.6rem); }
+    .party span { animation: bounce-y 1.6s ease-in-out infinite; display: inline-block; }
+    .party span:nth-child(2) { animation-delay: 0.25s; }
+    .party span:nth-child(3) { animation-delay: 0.5s; }
+    @keyframes bounce-y { 50% { transform: translateY(-16px); } }
+
+    /* scene 1 — flying books */
+    .robo-big { font-size: clamp(4rem, 12vw, 6rem); animation: bob 3s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-10px); } }
+
+    .book {
+      position: absolute;
+      font-size: 2rem;
+      opacity: 0;
+      animation: flyin 2.6s ease-in infinite;
+    }
+    @keyframes flyin {
+      0% { transform: translate(0, 0) scale(1); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 0.9; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0.3); opacity: 0; }
+    }
+
+    /* scene 2 — patterns */
+    .pair {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: clamp(2.2rem, 7vw, 3.2rem);
+      animation: pop-pulse 2.6s ease-in-out infinite;
+    }
+    .pair .say {
+      font-size: 0.55em;
+      font-weight: 700;
+      background: var(--fill);
+      border-radius: 18px;
+      padding: 8px 18px;
+    }
+    .pair:nth-child(2) { animation-delay: 1.3s; }
+    @keyframes pop-pulse { 50% { transform: scale(1.08); } }
+    .pairs-col { display: flex; flex-direction: column; gap: 26px; }
+
+    /* scene 3 — guessing flip */
+    .flipbox { display: inline-grid; }
+    .flipbox > span { grid-area: 1 / 1; }
+    .flipbox .q { animation: showQ 3.2s steps(1) infinite; }
+    .flipbox .a { animation: showA 3.2s steps(1) infinite; }
+    @keyframes showQ { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+    @keyframes showA { 0%, 55% { opacity: 0; } 56%, 100% { opacity: 1; } }
+    .arrow-big { color: var(--ink-3); font-weight: 300; }
+
+    /* scene 4 — word by word */
+    .wordline { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .wordline .w {
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: var(--fill);
+      border-radius: 16px;
+      padding: 10px 18px;
+      opacity: 0;
+      animation: wordpop 5.2s ease infinite;
+    }
+    .wordline .w:nth-child(2) { animation-delay: 0.8s; }
+    .wordline .w:nth-child(3) { animation-delay: 1.6s; }
+    .wordline .w:nth-child(4) { animation-delay: 2.4s; }
+    @keyframes wordpop {
+      0% { opacity: 0; transform: translateY(10px); }
+      8% { opacity: 1; transform: none; }
+      80% { opacity: 1; }
+      90%, 100% { opacity: 0; }
+    }
+
+    /* scene 5 — ask a grown-up */
+    .check-row { display: flex; gap: 26px; align-items: center; font-size: clamp(2.6rem, 8vw, 4rem); }
+    .check-row .wob { animation: wobble 2.2s ease-in-out infinite; display: inline-block; }
+    @keyframes wobble { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+    .check-row .mark { font-size: 0.6em; }
+
+    /* ---------- play (picture game) ---------- */
+    .quiz {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: clamp(24px, 4vw, 40px);
+      text-align: center;
+    }
+
+    .quiz-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 32px;
+    }
+
+    .game-viz {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      font-size: clamp(3.2rem, 10vw, 4.6rem);
+      margin: 26px 0 8px;
+      min-height: 1.4em;
+    }
+
+    .game-viz .blankmark {
+      font-size: 0.8em;
+      color: var(--blue);
+      border-bottom: 4px solid var(--blue);
+      line-height: 1.1;
+      min-width: 1.3em;
+    }
+
+    .hearbtn {
+      font-family: var(--font);
+      border: none;
+      background: var(--fill);
+      border-radius: 999px;
+      font-size: 1.5rem;
+      padding: 12px 26px;
+      cursor: pointer;
+      margin-bottom: 24px;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+    .hearbtn:hover { background: var(--fill-2); }
+    .hearbtn:active { transform: scale(0.93); }
+
+    .tiles {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .tile-choice {
+      font-family: var(--font);
+      width: 110px;
+      padding: 18px 8px 14px;
+      border: none;
+      border-radius: 22px;
+      background: var(--fill);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .tile-choice .e { font-size: 2.8rem; line-height: 1.15; }
+    .tile-choice .w { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
+
+    .tile-choice:hover { background: var(--fill-2); }
+    .tile-choice:active { transform: scale(0.94); }
+    .tile-choice.right { background: var(--green); }
+    .tile-choice.right .w { color: #fff; }
+    .tile-choice.wrong { background: color-mix(in srgb, var(--red) 18%, var(--fill)); animation: shake 0.35s; }
+
+    @keyframes shake {
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+
+    .stars-cheer {
+      margin-top: 22px;
+      font-size: 1.6rem;
+      min-height: 1.6em;
+    }
+
+    /* ---------- ask robo ---------- */
+    .chat {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: clamp(22px, 4vw, 36px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chat-log { display: flex; flex-direction: column; gap: 12px; min-height: 160px; }
+
+    .bubble {
+      max-width: 85%;
+      padding: 14px 18px;
+      border-radius: 22px;
+      font-size: 1.15rem;
+      line-height: 1.5;
+      letter-spacing: -0.005em;
+    }
+
+    .bubble.you {
+      align-self: flex-end;
+      background: var(--blue);
+      color: #fff;
+      border-bottom-right-radius: 8px;
+      font-size: 1.6rem;
+    }
+
+    .bubble.robo {
+      align-self: flex-start;
+      background: var(--fill);
+      border-bottom-left-radius: 8px;
+    }
+
+    .bubble.robo .who { font-size: 1.3rem; margin-right: 6px; }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1em;
+      vertical-align: text-bottom;
+      background: var(--blue);
+      border-radius: 2px;
+      animation: blink 0.8s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .asks { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+    .ask {
+      font-family: var(--font);
+      width: 92px;
+      border: none;
+      border-radius: 22px;
+      background: var(--fill);
+      padding: 14px 6px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .ask .e { font-size: 2.2rem; }
+    .ask .w { font-size: 0.75rem; font-weight: 600; color: var(--ink-2); }
+    .ask:hover { background: var(--fill-2); }
+    .ask:active { transform: scale(0.94); }
+    .ask:disabled { opacity: 0.45; cursor: default; }
+
+    .grownup {
+      margin-top: 24px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      background: color-mix(in srgb, #ff9500 10%, var(--surface));
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      cursor: pointer;
+      max-width: 640px;
+    }
+
+    .grownup .e { font-size: 2.2rem; flex: none; }
+    .grownup p { font-size: 0.98rem; line-height: 1.45; color: var(--ink-2); }
+    .grownup b { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Word Robots.</h1>
+      <p class="lede">Meet Robo — a robot that talks by playing a guessing game with words.</p>
+    </header>
+
+    <div class="seg" id="seg">
+      <button class="active" data-view="secret">📖 Book</button>
+      <button data-view="game">🎯 Play</button>
+      <button data-view="chat">💬 Ask Robo</button>
+    </div>
+
+    <main>
+      <!-- Story stage -->
+      <section class="view active" id="view-secret">
+        <div class="bookpick" id="bookpick"></div>
+        <div class="stage">
+          <div class="scene-viz" id="scene-viz"></div>
+          <div class="scene-cap" id="scene-cap"></div>
+          <div class="stage-controls">
+            <button class="navbtn" id="prev" aria-label="Previous">‹</button>
+            <div class="dots" id="dots"></div>
+            <button class="navbtn primary" id="next" aria-label="Next">›</button>
+          </div>
+          <div><button class="soundbtn" id="replay">🔊</button></div>
+          <div class="pageno" id="pageno"></div>
+        </div>
+      </section>
+
+      <!-- Picture game -->
+      <section class="view" id="view-game">
+        <div class="quiz">
+          <div class="quiz-top">
+            <span style="font-size:1.6rem">🤖</span>
+            <span class="pill" id="game-score">★ 0</span>
+          </div>
+          <div class="game-viz" id="game-viz"></div>
+          <button class="hearbtn" id="hear">🔊</button>
+          <div class="tiles" id="tiles"></div>
+          <div class="stars-cheer" id="cheer"></div>
+        </div>
+      </section>
+
+      <!-- Ask robo -->
+      <section class="view" id="view-chat">
+        <div class="chat">
+          <div class="chat-log" id="chat-log">
+            <div class="bubble robo"><span class="who">🤖</span>Hello! Tap a picture and I will answer — one word at a time!</div>
+          </div>
+          <div class="asks" id="asks"></div>
+        </div>
+        <div class="grownup" id="grownup">
+          <span class="e">🧑‍🦱✅</span>
+          <p><b>Robots can be wrong!</b> Tap here to hear why you should always check with a grown-up.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function speak(text, rate) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = rate || 0.88;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+
+    /* view toggle */
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.view).classList.add("active");
+        speechSynthesis.cancel();
+        if (btn.dataset.view === "secret") showScene(sceneIdx);
+        if (btn.dataset.view === "game") sayRound();
+      });
+    });
+
+    /* ---------- story scenes ---------- */
+    const WORD_BOOK = [
+      {
+        cap: "This is a word.",
+        say: "This is a word. Cat!",
+        viz: `<span class="word-card">cat 🐱</span>`
+      },
+      {
+        cap: "Words make sentences.",
+        say: "Words make sentences. The cat sat!",
+        viz: `
+          <div class="sentence-row">
+            <span class="sw">The</span><span class="sw">cat</span><span class="sw">sat.</span><span class="se">🐱</span>
+          </div>`
+      },
+      {
+        cap: "This is Robo!",
+        say: "This is Robo! Robo is a word robot.",
+        viz: `<span class="robo-big">🤖</span>`
+      },
+      {
+        cap: "Robo reads lots of words.",
+        say: "Robo reads lots and lots and LOTS of words!",
+        viz: `
+          <span class="robo-big">🤖</span>
+          <span class="book" style="left:6%;  top:10%; --tx:150px;  --ty:60px">📚</span>
+          <span class="book" style="left:14%; top:70%; --tx:130px;  --ty:-40px; animation-delay:.5s">📕</span>
+          <span class="book" style="right:8%; top:14%; --tx:-150px; --ty:50px;  animation-delay:.9s">📗</span>
+          <span class="book" style="right:14%;top:72%; --tx:-130px; --ty:-45px; animation-delay:1.4s">📘</span>
+          <span class="book" style="left:45%; top:0%;  --tx:10px;   --ty:90px;  animation-delay:1.9s">📙</span>`
+      },
+      {
+        cap: "Robo spots patterns.",
+        say: "Robo spots patterns! Dogs say woof. Cats say meow!",
+        viz: `
+          <div class="pairs-col">
+            <div class="pair">🐶 <span class="say">Woof!</span></div>
+            <div class="pair">🐱 <span class="say">Meow!</span></div>
+          </div>`
+      },
+      {
+        cap: "Robo guesses the next word.",
+        say: "Robo guesses the next word! Fish swim in the... water!",
+        viz: `
+          🐟
+          <span class="arrow-big">→</span>
+          <span class="flipbox"><span class="q">❓</span><span class="a">🌊</span></span>`
+      },
+      {
+        cap: "Guess by guess, Robo talks.",
+        say: "Guess by guess, Robo makes a whole sentence. I. Like. Ice. Cream!",
+        viz: `
+          <div class="wordline">
+            <span class="w">I</span><span class="w">like</span><span class="w">ice</span><span class="w">cream 🍦</span>
+          </div>`
+      },
+      {
+        cap: "Now Robo can chat with you!",
+        say: "Now Robo can chat with you! Hello Robo!",
+        viz: `
+          <div class="chat-mini">
+            <span class="cb">🧒 Hello!</span>
+            <span class="cb b">🤖 Hello!</span>
+          </div>`
+      },
+      {
+        cap: "Robo can make new stories!",
+        say: "Robo can even make brand-new stories. That is called generative!",
+        viz: `
+          <span class="sparkle-viz">📖
+            <span class="sp s1">✨</span><span class="sp s2">✨</span><span class="sp s3">✨</span>
+          </span>`
+      },
+      {
+        cap: "But Robo can be wrong!",
+        say: "But careful! Robo only guesses. Sometimes Robo is wrong!",
+        viz: `
+          <div class="check-row">
+            <span class="wob">🤖</span><span class="mark">❌</span>
+          </div>`
+      },
+      {
+        cap: "So we ask a grown-up.",
+        say: "So if it is important, we ask a grown-up!",
+        viz: `
+          <div class="check-row">
+            <span>🧑‍🦱</span><span class="mark">✅</span>
+          </div>`
+      },
+      {
+        cap: "Now you know Robo's secret!",
+        say: "Hooray! Now you know Robo's secret! You are as clever as a robot!",
+        viz: `
+          <div class="party"><span>🎉</span><span>🤖</span><span>🎉</span></div>`
+      }
+    ];
+
+    const AI_BOOK = [
+      {
+        cap: "This is a machine.",
+        say: "This is a machine. Beep boop!",
+        viz: `<span class="robo-big">💻</span>`
+      },
+      {
+        cap: "Machines do as they are told.",
+        say: "Machines do exactly what we tell them. Nothing more!",
+        viz: `
+          <div class="sentence-row">
+            <span class="se">📋</span><span class="arrow-big">→</span><span class="se">💻</span>
+          </div>`
+      },
+      {
+        cap: "But some machines can learn!",
+        say: "But some special machines can learn all by themselves!",
+        viz: `
+          <span class="sparkle-viz">🤖
+            <span class="sp s1">✨</span><span class="sp s2">✨</span><span class="sp s3">✨</span>
+          </span>`
+      },
+      {
+        cap: "We call it AI!",
+        say: "We call it A.I.! That is short for artificial intelligence.",
+        viz: `<span class="word-card">AI 🤖</span>`
+      },
+      {
+        cap: "AI looks at lots of examples.",
+        say: "A.I. learns by looking at lots and lots of examples.",
+        viz: `
+          <div class="ex-grid">
+            <span>🍎</span><span>🍌</span><span>🍎</span>
+            <span>🍌</span><span>🍎</span><span>🍌</span>
+          </div>`
+      },
+      {
+        cap: "AI guesses… banana?",
+        say: "Look at this apple. A.I. guesses... banana?",
+        viz: `
+          🍎
+          <span class="arrow-big">→</span>
+          <span class="flipbox"><span class="q">❓</span><span class="a">🍌</span></span>`
+      },
+      {
+        cap: "Wrong! Try again.",
+        say: "Wrong guess! That is okay. A.I. tries again!",
+        viz: `
+          <div class="check-row">
+            <span class="wob">🤖</span><span class="mark">❌</span>
+          </div>`
+      },
+      {
+        cap: "Apple! Right!",
+        say: "Apple! Yes! This time A.I. got it right!",
+        viz: `
+          <div class="check-row">
+            <span>🍎</span><span class="mark">✅</span>
+          </div>`
+      },
+      {
+        cap: "Practice makes AI clever.",
+        say: "Practice, practice, practice! Every try makes A.I. a little bit better.",
+        viz: `
+          <div class="party"><span>⭐</span><span>⭐</span><span>⭐</span></div>`
+      },
+      {
+        cap: "AI is all around you!",
+        say: "A.I. is all around you! In phones, in cars, even in speakers that talk!",
+        viz: `
+          <div class="party"><span>📱</span><span>🚗</span><span>🔊</span></div>`
+      },
+      {
+        cap: "But AI still makes mistakes.",
+        say: "But A.I. still makes mistakes. If it is important, ask a grown-up!",
+        viz: `
+          <div class="check-row">
+            <span class="wob">🤖</span><span class="mark">❌</span>
+            <span>🧑‍🦱</span><span class="mark">✅</span>
+          </div>`
+      },
+      {
+        cap: "Your brain is the cleverest!",
+        say: "And guess what? Your brain is still the cleverest of all! Hooray!",
+        viz: `
+          <div class="party"><span>🧠</span><span>🏆</span><span>🎉</span></div>`
+      }
+    ];
+
+    const BOOKS = [
+      { cover: "📕", title: "Robo Learns Words", scenes: WORD_BOOK },
+      { cover: "📘", title: "What is AI?", scenes: AI_BOOK }
+    ];
+
+    let bookIdx = 0;
+    let sceneIdx = 0;
+    const dotsBox = document.getElementById("dots");
+    const pickBox = document.getElementById("bookpick");
+
+    BOOKS.forEach((b, i) => {
+      const btn = document.createElement("button");
+      btn.innerHTML = `<span class="cov">${b.cover}</span>${b.title}`;
+      btn.addEventListener("click", () => openBook(i));
+      pickBox.appendChild(btn);
+    });
+
+    function openBook(i) {
+      bookIdx = i;
+      [...pickBox.children].forEach((b, j) => b.classList.toggle("active", j === i));
+      dotsBox.innerHTML = "";
+      BOOKS[i].scenes.forEach(() => dotsBox.appendChild(document.createElement("span")));
+      showScene(0);
+    }
+
+    function showScene(i) {
+      const scenes = BOOKS[bookIdx].scenes;
+      sceneIdx = (i + scenes.length) % scenes.length;
+      const s = scenes[sceneIdx];
+      document.getElementById("scene-viz").innerHTML = s.viz;
+      document.getElementById("scene-cap").textContent = s.cap;
+      [...dotsBox.children].forEach((d, j) => d.classList.toggle("on", j === sceneIdx));
+      document.getElementById("pageno").textContent = "PAGE " + (sceneIdx + 1) + " OF " + scenes.length;
+      speak(s.say);
+    }
+
+    document.getElementById("next").addEventListener("click", () => showScene(sceneIdx + 1));
+    document.getElementById("prev").addEventListener("click", () => showScene(sceneIdx - 1));
+    document.getElementById("replay").addEventListener("click", () => speak(BOOKS[bookIdx].scenes[sceneIdx].say));
+    openBook(0);
+
+    /* ---------- picture game ---------- */
+    const ROUNDS = [
+      { say: "Fish swim in the...", viz: "🐟", answer: { e: "🌊", w: "water" },
+        wrong: [{ e: "🛏️", w: "bed" }, { e: "🚌", w: "bus" }],
+        praise: "Yes! Fish swim in the water!" },
+      { say: "At night we see the...", viz: "🌃", answer: { e: "🌙", w: "moon" },
+        wrong: [{ e: "🍳", w: "egg" }, { e: "⚽", w: "ball" }],
+        praise: "Yes! At night we see the moon!" },
+      { say: "We sleep in a...", viz: "😴", answer: { e: "🛏️", w: "bed" },
+        wrong: [{ e: "🫖", w: "teapot" }, { e: "🌵", w: "cactus" }],
+        praise: "Yes! We sleep in a cosy bed!" },
+      { say: "I brush my...", viz: "🪥", answer: { e: "🦷", w: "teeth" },
+        wrong: [{ e: "👟", w: "shoes" }, { e: "🍕", w: "pizza" }],
+        praise: "Yes! We brush our teeth!" },
+      { say: "The cow gives us...", viz: "🐮", answer: { e: "🥛", w: "milk" },
+        wrong: [{ e: "📚", w: "books" }, { e: "🎩", w: "hats" }],
+        praise: "Yes! The cow gives us milk!" },
+      { say: "Rain falls from the...", viz: "☔", answer: { e: "☁️", w: "clouds" },
+        wrong: [{ e: "🛒", w: "trolley" }, { e: "🥁", w: "drum" }],
+        praise: "Yes! Rain falls from the clouds!" },
+      { say: "We eat soup with a...", viz: "🍲", answer: { e: "🥄", w: "spoon" },
+        wrong: [{ e: "🧦", w: "sock" }, { e: "🪁", w: "kite" }],
+        praise: "Yes! We eat soup with a spoon!" },
+      { say: "Bees make sweet...", viz: "🐝", answer: { e: "🍯", w: "honey" },
+        wrong: [{ e: "🧊", w: "ice" }, { e: "🧱", w: "bricks" }],
+        praise: "Yes! Bees make sweet honey!" },
+      { say: "We see with our...", viz: "🙂", answer: { e: "👀", w: "eyes" },
+        wrong: [{ e: "👂", w: "ears" }, { e: "🦶", w: "feet" }],
+        praise: "Yes! We see with our eyes!" }
+    ];
+
+    let gameScore = 0;
+    let roundIdx = -1;
+    let round = null;
+
+    function sayRound() { if (round) speak("Robo says... " + round.say + " Which picture comes next?"); }
+
+    function newRound() {
+      let i;
+      do { i = rand(ROUNDS.length); } while (i === roundIdx);
+      roundIdx = i;
+      round = ROUNDS[i];
+      document.getElementById("game-viz").innerHTML =
+        `<span>${round.viz}</span><span class="arrow-big">→</span><span class="blankmark">?</span>`;
+      document.getElementById("cheer").textContent = "";
+      const tiles = document.getElementById("tiles");
+      tiles.innerHTML = "";
+      [round.answer, ...round.wrong].sort(() => Math.random() - 0.5).forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "tile-choice";
+        b.innerHTML = `<span class="e">${opt.e}</span><span class="w">${opt.w}</span>`;
+        b.addEventListener("click", () => {
+          if (opt === round.answer) {
+            b.classList.add("right");
+            gameScore++;
+            document.getElementById("game-score").textContent = "★ " + gameScore;
+            document.getElementById("game-viz").innerHTML =
+              `<span>${round.viz}</span><span class="arrow-big">→</span><span>${round.answer.e}</span>`;
+            document.getElementById("cheer").textContent = "🎉 ⭐ 🎉";
+            speak(round.praise + " You guessed just like a robot!");
+            setTimeout(newRound, 2600);
+          } else {
+            b.classList.add("wrong");
+            speak("Try again!");
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        tiles.appendChild(b);
+      });
+      sayRound();
+    }
+
+    document.getElementById("hear").addEventListener("click", sayRound);
+    newRound();
+
+    /* ---------- ask robo ---------- */
+    const QA = [
+      { e: "🌈", w: "the sky", q: "Why is the sky blue?",
+        a: "Sunlight is made of many colours! The blue light bounces all around the air — so the sky looks blue! 🌈" },
+      { e: "😂", w: "a joke", q: "Tell me a joke!",
+        a: "Why did the banana go to the doctor? Because it was not peeling very well! 🍌😂" },
+      { e: "🐱", w: "cats", q: "What do cats say?",
+        a: "Cats say meow! And when a cat is very happy, it purrs like a tiny engine! 🐱💤" },
+      { e: "📖", w: "a story", q: "Tell me a tiny story!",
+        a: "Once upon a time, a little star fell into the sea. A friendly whale carried it home — and now the sea sparkles at night! ⭐🐋✨" },
+      { e: "🤖", w: "your trick", q: "How do YOU talk?",
+        a: "I guess one word at a time! I... pick... each... word... that fits best. That is my whole trick! 🤖" }
+    ];
+
+    const log = document.getElementById("chat-log");
+    const asksBox = document.getElementById("asks");
+    let typing = false;
+
+    function askRobo(item) {
+      if (typing) return;
+      typing = true;
+      document.querySelectorAll(".ask").forEach(b => b.disabled = true);
+
+      const you = document.createElement("div");
+      you.className = "bubble you";
+      you.textContent = item.e;
+      log.appendChild(you);
+
+      const robo = document.createElement("div");
+      robo.className = "bubble robo";
+      robo.innerHTML = `<span class="who">🤖</span><span class="txt"></span><span class="cursor"></span>`;
+      log.appendChild(robo);
+      robo.scrollIntoView({ behavior: "smooth", block: "end" });
+
+      const words = item.a.split(" ");
+      const txt = robo.querySelector(".txt");
+      let i = 0;
+      speak(item.a);
+      const timer = setInterval(() => {
+        txt.textContent += (i ? " " : "") + words[i];
+        i++;
+        robo.scrollIntoView({ block: "end" });
+        if (i >= words.length) {
+          clearInterval(timer);
+          robo.querySelector(".cursor").remove();
+          typing = false;
+          document.querySelectorAll(".ask").forEach(b => b.disabled = false);
+        }
+      }, 210);
+    }
+
+    QA.forEach(item => {
+      const b = document.createElement("button");
+      b.className = "ask";
+      b.innerHTML = `<span class="e">${item.e}</span><span class="w">${item.w}</span>`;
+      b.addEventListener("click", () => askRobo(item));
+      asksBox.appendChild(b);
+    });
+
+    document.getElementById("grownup").addEventListener("click", () =>
+      speak("Robots like me only guess! Sometimes we guess wrong. If something is important, always ask a grown-up!"));
+  </script>
+</body>
+</html>

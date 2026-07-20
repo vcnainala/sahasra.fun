@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Seven Wonders — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .dots { display: inline-flex; gap: 8px; }
+
+    .dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--fill);
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      transition: background 0.3s var(--ease), transform 0.3s var(--ease);
+    }
+
+    .dot.stamped { background: var(--surface); box-shadow: var(--shadow-sm); transform: scale(1.1); }
+
+    .progress-label { font-size: 0.9rem; font-weight: 500; color: var(--ink-2); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .wonder {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+    }
+
+    .wonder:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+    .wonder:active { transform: scale(0.99); transition-duration: 0.1s; }
+
+    .scene {
+      height: 130px;
+      display: grid;
+      place-items: center;
+      font-size: 3.2rem;
+      background:
+        radial-gradient(120% 110% at 50% 115%,
+          color-mix(in srgb, var(--tint) 45%, var(--surface)) 0%,
+          color-mix(in srgb, var(--tint) 12%, var(--surface)) 70%);
+    }
+
+    .body { padding: 20px 22px 24px; }
+
+    .where {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .wonder h2 {
+      margin-top: 4px;
+      font-size: 1.3rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .fact {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.45s var(--ease), opacity 0.45s var(--ease);
+    }
+
+    .fact > p {
+      overflow: hidden;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--ink-2);
+      letter-spacing: -0.005em;
+    }
+
+    .wonder.open .fact { grid-template-rows: 1fr; opacity: 1; margin-top: 10px; }
+
+    .done-note {
+      margin-top: 32px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--green);
+      min-height: 1.5em;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Seven Wonders.</h1>
+      <p class="lede">Seven astonishing places, built by people. Tap each one to visit it and collect its stamp.</p>
+    </header>
+
+    <div class="progress-row">
+      <span class="dots" id="dots"></span>
+      <span class="progress-label" id="progress-label">0 of 7 visited</span>
+    </div>
+
+    <main class="grid" id="grid"></main>
+
+    <div class="done-note" id="done-note"></div>
+  </div>
+
+  <script>
+    const WONDERS = [
+      { name: "The Great Wall", emoji: "🧱", flag: "🇨🇳", where: "China", tint: "#e8b04b",
+        fact: "A stone wall so long it stretches across mountains for thousands of kilometres — the longest thing people have ever built." },
+      { name: "Petra", emoji: "🏜️", flag: "🇯🇴", where: "Jordan", tint: "#e0766a",
+        fact: "A secret city carved straight into pink rock cliffs. People call it the Rose City." },
+      { name: "The Colosseum", emoji: "🏛️", flag: "🇮🇹", where: "Italy", tint: "#c9a86a",
+        fact: "A vast round arena in Rome, almost 2,000 years old, where fifty thousand people watched the shows." },
+      { name: "Chichén Itzá", emoji: "🔺", flag: "🇲🇽", where: "Mexico", tint: "#63b57a",
+        fact: "A giant step pyramid built by the Maya. It has 365 steps — one for every day of the year." },
+      { name: "Machu Picchu", emoji: "⛰️", flag: "🇵🇪", where: "Peru", tint: "#6aa9c9",
+        fact: "A mysterious city hidden high among the clouds, built by the Inca on top of a mountain." },
+      { name: "Taj Mahal", emoji: "🕌", flag: "🇮🇳", where: "India", tint: "#b58fd4",
+        fact: "A white marble palace that glows in the sunlight. An emperor built it for someone he loved very much." },
+      { name: "Christ the Redeemer", emoji: "⛪", flag: "🇧🇷", where: "Brazil", tint: "#5fc4a8",
+        fact: "A giant statue standing on a mountain with open arms, watching over the city of Rio de Janeiro." }
+    ];
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    const grid = document.getElementById("grid");
+    const dots = document.getElementById("dots");
+    const visited = new Set();
+
+    WONDERS.forEach(() => {
+      const d = document.createElement("span");
+      d.className = "dot";
+      dots.appendChild(d);
+    });
+
+    function updateProgress() {
+      [...dots.children].forEach((d, i) => {
+        d.classList.toggle("stamped", visited.has(i));
+        d.textContent = visited.has(i) ? WONDERS[i].emoji : "";
+      });
+      document.getElementById("progress-label").textContent = `${visited.size} of 7 visited`;
+      if (visited.size === WONDERS.length) {
+        document.getElementById("done-note").textContent =
+          "You have visited all seven wonders. What an explorer!";
+        speak("Wow! You have visited all seven wonders of the world. What an amazing explorer!");
+      }
+    }
+
+    WONDERS.forEach((w, i) => {
+      const card = document.createElement("div");
+      card.className = "wonder";
+      card.style.setProperty("--tint", w.tint);
+      card.innerHTML = `
+        <div class="scene">${w.emoji}</div>
+        <div class="body">
+          <div class="where">${w.flag} ${w.where}</div>
+          <h2>${w.name}</h2>
+          <div class="fact"><p>${w.fact}</p></div>
+        </div>`;
+      card.addEventListener("click", () => {
+        const wasOpen = card.classList.contains("open");
+        document.querySelectorAll(".wonder").forEach(c => c.classList.remove("open"));
+        if (!wasOpen) {
+          card.classList.add("open");
+          speak(`${w.name}, in ${w.where}. ${w.fact}`);
+          if (!visited.has(i)) {
+            visited.add(i);
+            updateProgress();
+          }
+        } else {
+          speechSynthesis.cancel();
+        }
+      });
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>

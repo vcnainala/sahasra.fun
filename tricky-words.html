@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Tricky Words</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* Tricky Words — skinned with the shared Apple-style design system (styles.css).
+     Layout stays a fixed-viewport app; only the look changed. All JS hooks kept. */
+
+  html,body{height:100%}
+  body{
+    height:100dvh;
+    overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;
+    user-select:none;
+    min-height:0;
+  }
+
+  .homelink{
+    position:fixed;top:12px;left:14px;z-index:15;
+    color:var(--blue);text-decoration:none;
+    font-weight:500;font-size:.92rem;
+    padding:6px 12px;border-radius:99px;
+    background:color-mix(in srgb, var(--bg) 65%, transparent);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  }
+
+  header{position:relative;z-index:2;text-align:center;padding:1.6vh 12px 0;flex:none}
+  header h1{
+    font-weight:700;
+    font-size:clamp(1.3rem,4.5vh,2rem);
+    color:var(--ink);
+    letter-spacing:-0.025em;
+  }
+  header h1 span{
+    background:linear-gradient(100deg,#0090f7 0%,#7d55ff 55%,#f5317f 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .stars{
+    position:relative;z-index:2;flex:none;
+    font-size:clamp(.9rem,2.2vh,1.2rem);min-height:2.4vh;
+    display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:nowrap;max-width:90vw;
+    overflow:hidden;color:var(--ink-2);font-weight:600;
+  }
+  .medal-shelf{display:inline-flex;gap:2px;font-size:1.15em}
+
+  /* medal celebration overlay */
+  .medal-overlay{
+    position:fixed;inset:0;z-index:20;
+    background:rgba(0,0,0,.4);
+    -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .medal-pop{
+    background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);
+    padding:5vh 10vw;text-align:center;
+    animation:medalIn .5s cubic-bezier(.2,1.4,.4,1);
+  }
+  .medal-icon{font-size:clamp(4rem,16vh,7rem);animation:medalSpin 1.2s ease}
+  .medal-name{
+    font-weight:700;color:var(--ink);
+    font-size:clamp(1.4rem,4.5vh,2.2rem);letter-spacing:-0.025em;margin-top:1vh;
+  }
+  .medal-sub{font-weight:400;color:var(--ink-2);font-size:clamp(.95rem,2.6vh,1.15rem);margin-top:.6vh}
+  @keyframes medalIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes medalSpin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}
+  @media (prefers-reduced-motion: reduce){.medal-icon{animation:none}.medal-pop{animation:none}}
+
+  main{position:relative;z-index:2;width:100%;max-width:520px;padding:1vh 16px 1.6vh;flex:1;min-height:0;
+       display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+
+  /* level picker */
+  .lvl-row{display:flex;flex-direction:column;align-items:center;gap:1vh;flex:none}
+  .lvl-label{color:var(--ink-2);font-weight:500;font-size:clamp(.9rem,2.3vh,1.05rem)}
+  .lvl-btns{display:flex;gap:10px}
+  .lvl{
+    font-family:var(--font);font-weight:600;
+    width:clamp(46px,8vh,60px);height:clamp(46px,8vh,60px);
+    border-radius:50%;border:none;cursor:pointer;
+    font-size:clamp(1.1rem,3.2vh,1.5rem);
+    background:var(--fill);color:var(--ink);
+    transition:transform .2s var(--ease), background .2s, color .2s, box-shadow .2s;
+  }
+  .lvl:active{transform:scale(.92)}
+  .lvl.active{
+    background:var(--blue);color:#fff;
+    box-shadow:0 6px 18px color-mix(in srgb, var(--blue) 35%, transparent);
+    transform:scale(1.06);
+  }
+
+  /* ------- home menu ------- */
+  .menu{display:flex;flex-direction:column;gap:1.8vh;width:100%;flex:1;justify-content:center;min-height:0}
+  .menu button{
+    font-family:var(--font);
+    font-weight:600;
+    font-size:clamp(1.15rem,3.6vh,1.6rem);
+    letter-spacing:-0.02em;
+    padding:3.6vh 24px;border:none;border-radius:var(--radius-lg);
+    background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:var(--shadow-sm);
+    display:flex;align-items:center;gap:18px;justify-content:center;
+    transition:transform .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  .menu button:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+  .menu button:active{transform:scale(.98);box-shadow:var(--shadow-sm)}
+  .menu .emoji{
+    width:clamp(44px,7vh,56px);height:clamp(44px,7vh,56px);flex:none;
+    border-radius:16px;display:grid;place-items:center;
+    font-size:clamp(1.3rem,3.6vh,1.7rem);
+    box-shadow:inset 0 -10px 18px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .menu .learn .emoji{background:linear-gradient(145deg,#ff9d6b,#ff5f9e)}
+  .menu .game .emoji{background:linear-gradient(145deg,#35d07f,#12b3a8)}
+
+  /* ------- flashcard ------- */
+  .card{
+    width:100%;
+    background:var(--surface);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-sm);
+    padding:2vh 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform .2s var(--ease), box-shadow .25s var(--ease);
+    flex:1;min-height:0;
+    display:flex;flex-direction:column;justify-content:center;
+    position:relative;overflow:hidden;
+  }
+  .card:hover{box-shadow:var(--shadow-md)}
+  .card:active{transform:scale(.98)}
+  .card .word{
+    font-family:var(--font);
+    font-weight:700;
+    font-size:clamp(2.6rem,12vh,5.2rem);
+    color:var(--ink);
+    line-height:1.05;word-break:break-word;
+    letter-spacing:-0.03em;
+  }
+  .card .phrase{
+    font-family:var(--font);
+    font-weight:400;
+    font-size:clamp(1rem,3vh,1.4rem);
+    color:var(--ink-2);
+    margin-top:1.6vh;
+    padding-top:1.4vh;
+    border-top:1px solid var(--hairline);
+    letter-spacing:-0.01em;
+  }
+  .card .phrase b{
+    font-weight:600;color:var(--blue);
+    background:color-mix(in srgb, var(--blue) 12%, transparent);
+    border-radius:6px;padding:0 5px;
+  }
+  .hint{font-size:clamp(.8rem,2vh,.95rem);font-weight:400;color:var(--ink-3);text-align:center;flex:none}
+
+  .bigbtn{
+    font-family:var(--font);font-weight:600;border:none;cursor:pointer;
+    border-radius:999px;box-shadow:var(--shadow-sm);
+    font-size:clamp(1rem,2.8vh,1.3rem);padding:1.6vh 30px;color:var(--ink);
+    transition:transform .2s var(--ease), filter .2s;letter-spacing:-0.01em;flex:none;
+  }
+  .bigbtn:hover{filter:brightness(1.05)}
+  .bigbtn:active{transform:scale(.97)}
+  .next{background:var(--blue);color:#fff;width:100%;font-size:clamp(1.1rem,3.2vh,1.5rem)}
+  .homebtn{background:var(--fill);font-size:clamp(.85rem,2.2vh,1rem);padding:1.1vh 22px;box-shadow:none}
+
+  /* ------- game ------- */
+  .prompt{
+    text-align:center;font-size:clamp(.95rem,2.4vh,1.1rem);font-weight:500;
+    background:var(--surface);
+    border-radius:var(--radius-md);padding:1.2vh 18px;box-shadow:var(--shadow-sm);
+    width:100%;cursor:pointer;line-height:1.35;flex:none;color:var(--ink);
+  }
+  .prompt .ear{font-size:clamp(1.3rem,3.4vh,1.8rem);display:block;margin-bottom:2px}
+  .prompt small{font-weight:400;color:var(--ink-3)}
+  .choices{display:flex;flex-direction:column;gap:1.3vh;width:100%;flex:1;min-height:0}
+  .choice{
+    font-family:var(--font);
+    font-size:clamp(1.7rem,6.5vh,2.8rem);font-weight:600;
+    background:var(--surface);color:var(--ink);
+    border:none;border-radius:var(--radius-md);padding:0 10px;
+    box-shadow:var(--shadow-sm);cursor:pointer;
+    transition:transform .2s var(--ease), background .2s, color .2s;
+    letter-spacing:-0.02em;flex:1;min-height:0;
+  }
+  .choice:hover{background:var(--fill)}
+  .choice:active{transform:scale(.98)}
+  .choice.right{background:var(--green);color:#fff;animation:pop .4s}
+  .choice.wrong{background:color-mix(in srgb, var(--red) 15%, var(--surface));animation:shake .4s}
+  .choice.peek{
+    background:color-mix(in srgb, var(--blue) 10%, var(--surface));
+    box-shadow:0 0 0 3px var(--blue), var(--shadow-sm);
+    transform:scale(1.02);
+  }
+
+  /* progress toward unlocking next level */
+  .progress-wrap{width:100%;flex:none;display:flex;flex-direction:column;gap:.5vh}
+  .progress-label{color:var(--ink-2);font-weight:500;font-size:clamp(.8rem,2vh,.92rem);text-align:center}
+  .progress-bar{width:100%;height:6px;background:var(--fill);border-radius:99px;overflow:hidden}
+  .progress-fill{height:100%;width:0%;border-radius:99px;
+    background:var(--blue);
+    transition:width .4s var(--ease)}
+  .test-banner{
+    width:100%;flex:none;text-align:center;font-weight:600;
+    color:var(--blue);
+    font-size:clamp(1rem,2.8vh,1.25rem);letter-spacing:-0.01em;
+    background:color-mix(in srgb, var(--blue) 12%, var(--surface));
+    border-radius:var(--radius-md);padding:1.1vh 10px;
+    animation:testPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes testPulse{50%{transform:scale(1.015)}}
+  @media (prefers-reduced-motion: reduce){.test-banner{animation:none}}
+
+  /* locked level buttons */
+  .lvl.locked{background:var(--fill);color:var(--ink-3);cursor:not-allowed;font-size:clamp(.95rem,2.6vh,1.3rem)}
+  .lvl.deny{animation:shake .4s}
+
+  /* tap-to-start gate */
+  .start-gate{
+    position:fixed;inset:0;z-index:30;
+    background:var(--bg);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .start-card{
+    background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);
+    padding:6vh 12vw;text-align:center;animation:breathe 2.4s ease-in-out infinite;
+  }
+  .start-icon{font-size:clamp(3.5rem,14vh,6rem)}
+  .start-title{font-weight:700;color:var(--ink);
+    font-size:clamp(1.5rem,5vh,2.4rem);letter-spacing:-0.025em;margin-top:1vh}
+  .start-sub{font-weight:400;color:var(--ink-2);font-size:clamp(1rem,2.8vh,1.2rem);margin-top:.6vh}
+  @keyframes breathe{50%{transform:scale(1.03)}}
+  @media (prefers-reduced-motion: reduce){.start-card{animation:none}}
+  @keyframes pop{50%{transform:scale(1.05)}}
+  @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+  .cheer{
+    font-family:var(--font);
+    font-size:clamp(1rem,3vh,1.6rem);text-align:center;min-height:3.6vh;
+    font-weight:600;color:var(--ink);letter-spacing:-0.015em;flex:none;
+  }
+
+  /* confetti */
+  .confetti{position:fixed;top:-10px;font-size:1.6rem;z-index:5;animation:fall 1.6s ease-in forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(105vh) rotate(360deg);opacity:.6}}
+
+  .hidden{display:none !important}
+
+  footer{position:relative;z-index:2;padding:8px 0 16px;font-size:.8rem;font-weight:500;opacity:.5;text-align:center;margin:0;border:none}
+</style>
+</head>
+<body>
+  <a class="homelink" href="index.html">‹ Home</a>
+
+  <header><h1>Tricky <span>Words</span></h1></header>
+  <div class="stars" id="stars"></div>
+
+  <!-- tap-to-start: browsers only allow sound after a real tap -->
+  <div id="startGate" class="start-gate" onclick="unlockAndStart()">
+    <div class="start-card">
+      <div class="start-icon">🔊</div>
+      <div class="start-title">Tap to start!</div>
+      <div class="start-sub">Turn your sound on 🎵</div>
+    </div>
+  </div>
+
+  <!-- medal celebration -->
+  <div id="medalOverlay" class="medal-overlay hidden" onclick="closeMedal()">
+    <div class="medal-pop">
+      <div class="medal-icon" id="medalIcon">🥉</div>
+      <div class="medal-name" id="medalName">Bronze Medal!</div>
+      <div class="medal-sub" id="medalSub">10 stars — keep going!</div>
+    </div>
+  </div>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="menu">
+      <div class="lvl-row">
+        <div class="lvl-label">Pick your level</div>
+        <div class="lvl-btns">
+          <button class="lvl active" data-lvl="1" onclick="setLevel(1)">1</button>
+          <button class="lvl" data-lvl="2" onclick="setLevel(2)">2</button>
+          <button class="lvl" data-lvl="3" onclick="setLevel(3)">3</button>
+          <button class="lvl" data-lvl="4" onclick="setLevel(4)">4</button>
+        </div>
+      </div>
+      <button class="learn" onclick="startLearn()"><span class="emoji">📖</span> Learn Words</button>
+      <button class="game" onclick="startGame()"><span class="emoji">🎯</span> Word Game</button>
+    </section>
+
+    <!-- LEARN -->
+    <section id="learn" class="hidden" style="width:100%;height:100%;display:flex;flex-direction:column;gap:1.4vh;align-items:center">
+      <div class="card" id="flashcard" onclick="sayCurrent()">
+        <div class="word" id="learnWord">the</div>
+        <div class="phrase" id="learnPhrase">the big dog</div>
+      </div>
+      <div class="hint"><span id="learnLvlTag"></span> 👆 Tap the card to hear the word and phrase</div>
+      <button class="bigbtn next" onclick="nextLearn()">Next ➡️</button>
+      <button class="bigbtn homebtn" onclick="goHome()">🏠 Home</button>
+    </section>
+
+    <!-- GAME -->
+    <section id="game" class="hidden" style="width:100%;height:100%;display:flex;flex-direction:column;gap:1.4vh;align-items:center">
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-label" id="progressLabel">Level 1 · 0 / 25</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="test-banner hidden" id="testBanner">⭐ BIG TEST! ⭐ <span id="testCount">1 / 10</span></div>
+      <div class="prompt" onclick="sayTarget()">
+        <span class="ear">🔊</span>
+        Tap the word you hear <small>(tap here to repeat)</small>
+      </div>
+      <div class="choices" id="choices"></div>
+      <div class="cheer" id="cheer"></div>
+      <button class="bigbtn homebtn" onclick="goHome()">🏠 Home</button>
+    </section>
+  </main>
+
+  <footer style="display:none"></footer>
+
+<script>
+  // Four levels covering the UK national curriculum common exception words.
+  // Level 1 = Year 1, Level 2 = Year 2, Levels 3 & 4 = the Year 3/4 list split in half.
+  // Every word is paired with a simple phrase (Collins flashcard style).
+  const LEVELS = {
+    1: {
+      "the":"the big dog","a":"a red hat","do":"do a dance","to":"go to bed",
+      "today":"today is sunny","of":"a box of toys","said":"mum said yes",
+      "says":"he says hello","are":"we are here","were":"we were at home",
+      "was":"it was fun","is":"it is hot","his":"his blue cap","has":"she has a cat",
+      "I":"I am five","you":"you are kind","your":"your blue coat","they":"they can hop",
+      "be":"be my friend","he":"he is happy","me":"come with me","she":"she can run",
+      "we":"we like to sing","no":"no more cake","go":"go and play","so":"I am so happy",
+      "by":"by the tree","my":"my red hat","here":"come here please",
+      "there":"look over there","where":"where is teddy","love":"I love you",
+      "come":"come and see","some":"some sweet grapes","one":"one big hug",
+      "once":"once upon a time","ask":"ask me a question","friend":"my best friend",
+      "school":"we walk to school","put":"put it away","push":"push the swing",
+      "pull":"pull the rope","full":"a full cup","house":"a little house",
+      "our":"our happy home"
+    },
+    2: {
+      "door":"shut the door","floor":"sit on the floor","poor":"the poor little bird",
+      "because":"because it is fun","find":"find the ball","kind":"be kind",
+      "mind":"mind the step","behind":"behind the sofa","child":"a happy child",
+      "children":"the children play","wild":"a wild fox","climb":"climb the tree",
+      "most":"the most fun","only":"only one left","both":"both my hands",
+      "old":"an old clock","cold":"a cold day","gold":"a gold star",
+      "hold":"hold my hand","told":"dad told a joke","every":"every single day",
+      "everybody":"everybody claps","even":"even better","great":"a great big smile",
+      "break":"break time","steak":"steak for dinner","pretty":"a pretty flower",
+      "beautiful":"a beautiful rainbow","after":"after lunch","fast":"run fast",
+      "last":"the last sweet","past":"walk past the shop","father":"my father laughs",
+      "class":"our class trip","grass":"green grass","pass":"pass the ball",
+      "plant":"plant a seed","path":"down the path","bath":"bubbles in the bath",
+      "hour":"one more hour","move":"move your feet","prove":"prove you can",
+      "improve":"improve every day","sure":"I am sure","sugar":"sugar is sweet",
+      "eye":"blink your eye","could":"I could help","should":"we should share",
+      "would":"would you like some","who":"who is there","whole":"the whole cake",
+      "any":"any minute now","many":"many little stars","clothes":"warm clothes",
+      "busy":"a busy bee","people":"lots of people","water":"drink your water",
+      "again":"read it again","half":"half an apple","money":"save your money",
+      "Mr":"Mr Smith waves","Mrs":"Mrs Jones smiles","parents":"my parents hug me",
+      "Christmas":"Christmas morning"
+    },
+    3: {
+      "accident":"a little accident","accidentally":"accidentally dropped it",
+      "actual":"the actual size","actually":"it actually works",
+      "address":"my home address","answer":"answer the question",
+      "appear":"stars appear at night","arrive":"we arrive at school",
+      "believe":"I believe you","bicycle":"ride my bicycle",
+      "breath":"take a deep breath","breathe":"breathe in and out",
+      "build":"build a tower","business":"a busy business",
+      "calendar":"mark the calendar","caught":"I caught the ball",
+      "centre":"the town centre","century":"a whole century",
+      "certain":"I am certain","circle":"draw a circle",
+      "complete":"complete the puzzle","consider":"consider your answer",
+      "continue":"continue the story","decide":"decide what to play",
+      "describe":"describe your day","different":"a different colour",
+      "difficult":"a difficult puzzle","disappear":"watch it disappear",
+      "early":"wake up early","earth":"planet earth",
+      "eight":"eight little ducks","eighth":"the eighth day",
+      "enough":"enough cake for all","exercise":"exercise is fun",
+      "experience":"a fun experience","experiment":"a science experiment",
+      "extreme":"extreme fun","famous":"a famous singer",
+      "favourite":"my favourite toy","February":"cold in February",
+      "forward":"step forward","fruit":"fresh fruit",
+      "grammar":"good grammar","group":"a group of friends",
+      "guard":"guard the castle","guide":"guide the way",
+      "heard":"I heard a bird","heart":"my happy heart",
+      "height":"measure your height","history":"a history book"
+    },
+    4: {
+      "imagine":"imagine a dragon","important":"an important day",
+      "increase":"increase the speed","interest":"show an interest",
+      "island":"a sandy island","knowledge":"knowledge is power",
+      "learn":"learn new words","length":"the length of the rope",
+      "library":"books at the library","material":"soft material",
+      "medicine":"take your medicine","mention":"did I mention",
+      "minute":"wait a minute","natural":"natural light",
+      "naughty":"a naughty puppy","notice":"notice the sign",
+      "occasion":"a special occasion","occasionally":"occasionally we camp",
+      "often":"we often sing","opposite":"the opposite side",
+      "ordinary":"an ordinary day","particular":"a particular book",
+      "peculiar":"a peculiar noise","perhaps":"perhaps tomorrow",
+      "popular":"a popular game","position":"first position",
+      "possess":"possess a talent","possession":"my prized possession",
+      "possible":"anything is possible","potatoes":"mashed potatoes",
+      "pressure":"no pressure","probably":"probably yes",
+      "promise":"I promise","purpose":"on purpose",
+      "quarter":"a quarter past three","question":"a good question",
+      "recent":"a recent photo","regular":"a regular day",
+      "reign":"kings and queens reign","remember":"remember your hat",
+      "sentence":"write a sentence","separate":"separate the blocks",
+      "special":"a special treat","straight":"a straight line",
+      "strange":"a strange sound","strength":"super strength",
+      "suppose":"I suppose so","surprise":"a big surprise",
+      "therefore":"therefore we win","though":"even though it rains",
+      "although":"although it is late","thought":"a kind thought",
+      "through":"through the tunnel","various":"various colours",
+      "weight":"the weight of the box","woman":"a kind woman","women":"three wise women"
+    }
+  };
+
+  let currentLevel = 1;
+  let PHRASES = LEVELS[1];
+  let WORDS = Object.keys(PHRASES);
+
+  /* ---------- level progression ---------- */
+  // Kids start on Level 1. Each level needs 25 correct game answers (practice),
+  // then a 10-question Big Test passed with 9 or more right, to unlock the next.
+  const PRACTICE_NEED = 25;
+  const TEST_LEN = 10;
+  const TEST_PASS = 9;
+  let unlockedUpTo = 1;
+  const progress = {1:{correct:0,tested:false},2:{correct:0,tested:false},
+                    3:{correct:0,tested:false},4:{correct:0,tested:false}};
+  let testMode = false, testQ = 0, testRight = 0;
+
+  function setLevel(n){
+    if(n > unlockedUpTo){
+      speak("Finish level " + unlockedUpTo + " first!");
+      const b = document.querySelector('.lvl[data-lvl="'+n+'"]');
+      b.classList.add('deny'); setTimeout(()=>b.classList.remove('deny'), 500);
+      return;
+    }
+    currentLevel = n;
+    PHRASES = LEVELS[n];
+    WORDS = Object.keys(PHRASES);
+    document.querySelectorAll('.lvl').forEach(b=>{
+      b.classList.toggle('active', +b.dataset.lvl === n);
+    });
+    speak("Level " + n);
+  }
+
+  function renderLevelLocks(){
+    document.querySelectorAll('.lvl').forEach(b=>{
+      const n = +b.dataset.lvl;
+      const locked = n > unlockedUpTo;
+      b.classList.toggle('locked', locked);
+      b.textContent = locked ? '🔒' : n;
+    });
+  }
+
+  function unlockNext(){
+    if(unlockedUpTo < 4){
+      unlockedUpTo++;
+      renderLevelLocks();
+      showMedal({icon:"🗝️", name:"Level "+unlockedUpTo+" Unlocked!",
+                 sub:"You passed the Big Test — amazing reading!"});
+    } else {
+      showMedal({icon:"👑", name:"All Levels Complete!",
+                 sub:"You know ALL the tricky words!"});
+    }
+  }
+
+  const CHEERS = ["🎉 Well done!","⭐ Super!","🌈 Amazing!","👏 You did it!","🦄 Fantastic!","🚀 Brilliant!"];
+  const TRY_AGAIN = ["Try again! 💪","Almost! 🙂","Have another go! 🌟"];
+
+  let learnDeck = [], learnIdx = 0, target = "", stars = 0;
+
+  const $ = id => document.getElementById(id);
+
+  function shuffle(a){
+    const arr=[...a];
+    for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+    return arr;
+  }
+
+  /* ---------- speech engine ---------- */
+  // Some words are mispronounced or clipped by speech engines.
+  // Overrides feed the engine a phonetic-friendly version; the screen still shows the real word.
+  const PRONOUNCE = {
+    "I":"eye",
+    "the":"thuh",
+    "a":"ay",
+    "of":"ov",
+    "said":"sed",
+    "was":"woz",
+    "were":"wur",
+    "our":"hour"
+  };
+
+  let voiceReady = null;
+  function pickVoice(){
+    const vs = speechSynthesis.getVoices();
+    if(!vs.length) return null;
+    // Prefer a British English voice, then any English, then default
+    return vs.find(v=>/en-GB/i.test(v.lang) && /female|libby|sonia|maisie|google uk english female/i.test(v.name))
+        || vs.find(v=>/en-GB/i.test(v.lang))
+        || vs.find(v=>/^en/i.test(v.lang))
+        || vs[0];
+  }
+  if('speechSynthesis' in window){
+    voiceReady = pickVoice();
+    speechSynthesis.onvoiceschanged = ()=>{ voiceReady = pickVoice(); };
+    // some browsers need a getVoices() call to trigger loading
+    setTimeout(()=>{ voiceReady = voiceReady || pickVoice(); }, 500);
+  }
+
+  function utter(text, rate){
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = rate; u.pitch = 1.1; u.lang = 'en-GB';
+    if(voiceReady) u.voice = voiceReady;
+    return u;
+  }
+
+  // Chrome silently drops speak() fired in the same tick as cancel(),
+  // and clips very short single words — pad with a pause and defer.
+  let speakTimer = null;
+  function speakSeq(parts){
+    if(!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    clearTimeout(speakTimer);
+    speakTimer = setTimeout(()=>{
+      speechSynthesis.resume();
+      parts.forEach(p=>speechSynthesis.speak(utter(p.text, p.rate)));
+    }, 120);
+  }
+  function speakWord(w){          // slow, with pronunciation fix
+    speakSeq([{text:(PRONOUNCE[w]||w)+".", rate:0.7}]);
+  }
+  function speak(text, slow=false){
+    speakSeq([{text:text, rate: slow?0.75:0.9}]);
+  }
+
+  // Browsers block ALL sound until the user taps the page.
+  // The start gate guarantees that first tap, then speaks immediately to prove audio works.
+  function unlockAndStart(){
+    $('startGate').style.display = 'none';
+    if(!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    speechSynthesis.resume();
+    // re-pick voice now that the engine is awake
+    voiceReady = pickVoice() || voiceReady;
+    const u = utter("Let's learn tricky words!", 0.95);
+    speechSynthesis.speak(u);
+  }
+
+  // Chrome bug: the speech engine can silently pause itself — nudge it awake regularly
+  if('speechSynthesis' in window){
+    setInterval(()=>{ if(speechSynthesis.speaking) speechSynthesis.resume(); }, 4000);
+  }
+
+  // Keep speech alive when tab regains focus (mobile Safari/Chrome quirk)
+  document.addEventListener('visibilitychange', ()=>{
+    if(!document.hidden && 'speechSynthesis' in window) speechSynthesis.resume();
+  });
+
+  function show(id){
+    ['home','learn','game'].forEach(s=>$(s).classList.add('hidden'));
+    $(id).classList.remove('hidden');
+  }
+
+  function goHome(){ speechSynthesis.cancel(); clearTimeout(pick._fb); show('home'); }
+
+  /* ---------- stars & medals ---------- */
+  const MEDALS = [
+    {at:10,  icon:"🥉", name:"Bronze Medal!",  sub:"10 stars — brilliant start!"},
+    {at:25,  icon:"🥈", name:"Silver Medal!",  sub:"25 stars — super reader!"},
+    {at:50,  icon:"🥇", name:"Gold Medal!",    sub:"50 stars — word wizard!"},
+    {at:75,  icon:"🏅", name:"Champion Badge!",sub:"75 stars — unstoppable!"},
+    {at:100, icon:"🏆", name:"Big Trophy!",    sub:"100 stars — WOW!!"}
+  ];
+  let earned = [];
+
+  function addStar(){
+    stars++;
+    renderStars();
+    const medal = MEDALS.find(m=>m.at===stars);
+    if(medal){
+      earned.push(medal);
+      showMedal(medal);
+    } else if(stars % 5 === 0){
+      confetti();
+      speak("Wow! " + stars + " stars! Keep going!");
+    }
+  }
+  function renderStars(){
+    const shelf = earned.map(m=>m.icon).join('');
+    const starTxt = stars <= 8 ? '⭐'.repeat(stars) : '⭐ × ' + stars;
+    $('stars').innerHTML =
+      (shelf ? '<span class="medal-shelf">'+shelf+'</span>' : '') +
+      '<span>'+starTxt+'</span>';
+  }
+  function showMedal(m){
+    $('medalIcon').textContent = m.icon;
+    $('medalName').textContent = m.name;
+    $('medalSub').textContent = m.sub;
+    $('medalOverlay').classList.remove('hidden');
+    confetti(); 
+    setTimeout(confetti, 700);
+    speakSeq([{text:"Amazing! You won a " + m.name.replace('!','') + "! " + m.sub.replace('—',','), rate:0.95}]);
+    // auto-close after a few seconds in case she doesn't tap
+    clearTimeout(showMedal._t);
+    showMedal._t = setTimeout(closeMedal, 6000);
+  }
+  function closeMedal(){
+    $('medalOverlay').classList.add('hidden');
+  }
+
+  /* ---------- learn mode ---------- */
+  function startLearn(){
+    learnDeck = shuffle(WORDS);
+    learnIdx = 0;
+    $('learnLvlTag').textContent = 'Level ' + currentLevel + ' ·';
+    show('learn');
+    showLearnWord();
+  }
+  function highlightPhrase(word){
+    const phrase = PHRASES[word];
+    // bold the tricky word inside the phrase (case-insensitive, whole word)
+    const re = new RegExp('\\b(' + word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')\\b','i');
+    return phrase.replace(re,'<b>$1</b>');
+  }
+  function showLearnWord(){
+    const w = learnDeck[learnIdx];
+    $('learnWord').textContent = w;
+    $('learnPhrase').innerHTML = highlightPhrase(w);
+    setTimeout(()=>sayWordAndPhrase(w), 300);
+  }
+  function sayWordAndPhrase(w){
+    speakSeq([
+      {text:(PRONOUNCE[w]||w)+".", rate:0.7},
+      {text:PHRASES[w]+".", rate:0.85}
+    ]);
+  }
+  function sayCurrent(){ sayWordAndPhrase(learnDeck[learnIdx]); }
+  function nextLearn(){
+    learnIdx++;
+    if(learnIdx >= learnDeck.length){ learnDeck = shuffle(WORDS); learnIdx = 0; }
+    showLearnWord();
+    addStarChance();
+  }
+  let learnCount = 0;
+  function addStarChance(){
+    learnCount++;
+    if(learnCount % 5 === 0) addStar();  // a star every 5 words viewed
+  }
+
+  /* ---------- game mode ---------- */
+  function startGame(){
+    testMode = false;
+    show('game');
+    renderProgress();
+    newRound();
+  }
+  function renderProgress(){
+    const p = progress[currentLevel];
+    if(testMode){
+      $('progressWrap').classList.add('hidden');
+      $('testBanner').classList.remove('hidden');
+      $('testCount').textContent = (testQ+1) + ' / ' + TEST_LEN;
+    } else {
+      $('progressWrap').classList.remove('hidden');
+      $('testBanner').classList.add('hidden');
+      const done = Math.min(p.correct, PRACTICE_NEED);
+      $('progressLabel').textContent =
+        p.tested ? 'Level ' + currentLevel + ' · passed! ⭐'
+                 : 'Level ' + currentLevel + ' · ' + done + ' / ' + PRACTICE_NEED + ' to the Big Test';
+      $('progressFill').style.width = (done / PRACTICE_NEED * 100) + '%';
+    }
+  }
+  function newRound(){
+    clearTimeout(pick._fb);
+    $('cheer').textContent = '';
+    renderProgress();
+    const opts = shuffle(WORDS).slice(0,3);
+    target = opts[Math.floor(Math.random()*3)];
+    const box = $('choices');
+    box.innerHTML = '';
+    opts.forEach(w=>{
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.textContent = w;
+      b.onclick = ()=>pick(b, w);
+      box.appendChild(b);
+    });
+    setTimeout(sayTarget, 400);
+  }
+  function sayTarget(){ speakWord(target); }
+
+  function startBigTest(){
+    testMode = true; testQ = 0; testRight = 0;
+    speakSeq([{text:"Big Test time! Ten questions. You can do it!", rate:0.95}]);
+    setTimeout(newRound, 2500);
+  }
+
+  function endBigTest(){
+    testMode = false;
+    const p = progress[currentLevel];
+    if(testRight >= TEST_PASS){
+      p.tested = true;
+      unlockNext();
+    } else {
+      // gentle fail: keep practising, test unlocks again after 5 more correct
+      p.correct = Math.max(0, PRACTICE_NEED - 5);
+      showMedal({icon:"💪", name:"So close!",
+                 sub:"You got " + testRight + " out of " + TEST_LEN + " — practise a little more and try again!"});
+    }
+    renderProgress();
+    setTimeout(newRound, 1200);
+  }
+
+  function pick(btn, w){
+    const correct = (w === target);
+    const allBtns = [...document.querySelectorAll('.choice')];
+
+    /* ----- BIG TEST: one attempt per question, quick pace ----- */
+    if(testMode){
+      allBtns.forEach(c=>c.onclick=null);
+      if(correct){
+        btn.classList.add('right');
+        testRight++;
+        addStar();
+        speakSeq([{text:"Yes!", rate:1}]);
+      } else {
+        btn.classList.add('wrong');
+        // show the right one briefly so it still teaches
+        const rightBtn = allBtns.find(c=>c.textContent===target);
+        if(rightBtn) rightBtn.classList.add('peek');
+        speakSeq([{text:"It was... "+(PRONOUNCE[target]||target)+".", rate:0.85}]);
+      }
+      testQ++;
+      setTimeout(()=>{ (testQ >= TEST_LEN) ? endBigTest() : newRound(); }, 1600);
+      return;
+    }
+
+    /* ----- PRACTICE ----- */
+    if(correct){
+      btn.classList.add('right');
+      const msg = CHEERS[Math.floor(Math.random()*CHEERS.length)];
+      $('cheer').textContent = msg;
+      addStar();
+      confettiSmall();
+      allBtns.forEach(c=>c.onclick=null);
+      const others = allBtns.filter(c=>c !== btn);
+
+      const p = progress[currentLevel];
+      if(!p.tested) p.correct++;
+      renderProgress();
+      const readyForTest = !p.tested && p.correct >= PRACTICE_NEED;
+
+      // 1) cheer  2) word + phrase  3) teach the other two words, highlighting each as it's spoken
+      if('speechSynthesis' in window){
+        speechSynthesis.cancel();
+        clearTimeout(speakTimer);
+        speakTimer = setTimeout(()=>{
+          speechSynthesis.resume();
+          speechSynthesis.speak(utter(msg.replace(/[^a-zA-Z !]/g,''), 0.95));
+          speechSynthesis.speak(utter((PRONOUNCE[w]||w)+". "+PHRASES[w]+".", 0.85));
+
+          others.forEach((ob, i)=>{
+            const ow = ob.textContent;
+            const u = utter("This one says... "+(PRONOUNCE[ow]||ow)+".", 0.8);
+            u.onstart = ()=>ob.classList.add('peek');
+            u.onend   = ()=>ob.classList.remove('peek');
+            if(i === others.length-1){
+              u.onend = ()=>{
+                ob.classList.remove('peek');
+                setTimeout(()=>{ readyForTest ? startBigTest() : newRound(); }, 500);
+              };
+            }
+            speechSynthesis.speak(u);
+          });
+        }, 120);
+        // fallback in case speech fails silently
+        clearTimeout(pick._fb);
+        pick._fb = setTimeout(()=>{
+          if(!$('game').classList.contains('hidden')){
+            readyForTest ? startBigTest() : newRound();
+          }
+        }, 9000);
+      } else {
+        setTimeout(()=>{ readyForTest ? startBigTest() : newRound(); }, 2000);
+      }
+    }else{
+      btn.classList.add('wrong');
+      const msg = TRY_AGAIN[Math.floor(Math.random()*TRY_AGAIN.length)];
+      $('cheer').textContent = msg;
+      speak("Try again");
+      setTimeout(()=>btn.classList.remove('wrong'), 500);
+      setTimeout(sayTarget, 900);
+    }
+  }
+
+  /* ---------- confetti ---------- */
+  const BITS = ['🎉','⭐','🌟','💛','💚','💙','🎈'];
+  function confetti(){ for(let i=0;i<24;i++) dropBit(i*60); }
+  function confettiSmall(){ for(let i=0;i<10;i++) dropBit(i*50); }
+  function dropBit(delay){
+    setTimeout(()=>{
+      const s = document.createElement('span');
+      s.className='confetti';
+      s.textContent = BITS[Math.floor(Math.random()*BITS.length)];
+      s.style.left = Math.random()*100+'vw';
+      document.body.appendChild(s);
+      setTimeout(()=>s.remove(), 1700);
+    }, delay);
+  }
+
+  renderStars();
+  renderLevelLocks();
+</script>
+</body>
+</html>

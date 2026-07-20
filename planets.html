@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Solar System — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* This page lives in space — always dark */
+    body { background: #000; color: #f5f5f7; }
+
+    .nav {
+      background: rgba(0, 0, 0, 0.7);
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+    .nav a { color: #2997ff; }
+
+    .page-head h1 span {
+      background: linear-gradient(95deg, #2997ff, #a972ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lede { color: #a1a1a6; }
+
+    /* dark segmented control */
+    .seg { background: #1c1c1e; margin-bottom: 28px; }
+    .seg button { color: #f5f5f7; }
+    .seg button.active { background: #3a3a3c; box-shadow: 0 2px 12px rgba(0,0,0,.5); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ---------- cards view ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 18px;
+    }
+
+    .planet {
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 32px 24px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.35s var(--ease), border-color 0.35s, background 0.35s;
+    }
+
+    .planet:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.22);
+      background: #18181b;
+    }
+
+    .planet:active { transform: scale(0.98); transition-duration: 0.1s; }
+
+    .ball-slot {
+      height: 120px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 20px;
+    }
+
+    .ball {
+      border-radius: 50%;
+      position: relative;
+      background:
+        radial-gradient(circle at 32% 28%,
+          color-mix(in srgb, var(--c) 55%, #fff) 0%,
+          var(--c) 45%,
+          color-mix(in srgb, var(--c) 55%, #000) 100%);
+      box-shadow: 0 0 44px color-mix(in srgb, var(--c) 45%, transparent);
+      transition: transform 0.5s var(--ease);
+    }
+
+    .planet:hover .ball { transform: scale(1.07); }
+
+    .ball.ring::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -26%;
+      width: 152%;
+      height: 30%;
+      border-radius: 50%;
+      border: 4px solid color-mix(in srgb, var(--c) 70%, #fff);
+      border-top-color: transparent;
+      opacity: 0.8;
+      transform: translateY(-50%) rotate(-18deg);
+    }
+
+    .order {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #8e8e93;
+    }
+
+    .planet h2 {
+      margin-top: 4px;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .fact {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.45s var(--ease), opacity 0.45s var(--ease);
+    }
+
+    .fact > div { overflow: hidden; }
+
+    .fact p {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: #a1a1a6;
+      letter-spacing: -0.005em;
+    }
+
+    .planet.open .fact { grid-template-rows: 1fr; opacity: 1; margin-top: 12px; }
+
+    .moons {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.9rem;
+      color: #a1a1a6;
+      line-height: 1.5;
+    }
+
+    .mchip {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #2997ff;
+      background: rgba(41, 151, 255, 0.14);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 6px;
+    }
+
+    /* ---------- orbit view ---------- */
+    .orbit-stage {
+      position: relative;
+      width: min(92vw, 640px);
+      aspect-ratio: 1;
+      margin: 8px auto 0;
+    }
+
+    .sun {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 8.5%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffedb0, #ffb400 60%, #e17800);
+      box-shadow: 0 0 70px rgba(255, 170, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .ring-track {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: var(--r);
+      height: var(--r);
+      transform: translate(-50%, -50%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 50%;
+    }
+
+    .carrier {
+      position: absolute;
+      inset: 0;
+      animation: spin var(--t) linear infinite;
+    }
+
+    .body {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0;
+      height: 0;
+    }
+
+    .spinback { animation: spin var(--t) linear infinite reverse; }
+
+    .dot {
+      position: absolute;
+      top: calc(var(--d) / -2);
+      left: calc(var(--d) / -2);
+      width: var(--d);
+      height: var(--d);
+      border-radius: 50%;
+      cursor: pointer;
+      background:
+        radial-gradient(circle at 32% 28%,
+          color-mix(in srgb, var(--c) 55%, #fff) 0%,
+          var(--c) 45%,
+          color-mix(in srgb, var(--c) 55%, #000) 100%);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent);
+      transition: transform 0.2s var(--ease);
+    }
+
+    .dot:hover { transform: scale(1.35); }
+
+    .dot-label {
+      position: absolute;
+      top: calc(var(--d) / 2 + 4px);
+      left: 0;
+      transform: translateX(-50%);
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: #8e8e93;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .carrier, .spinback { animation: none; }
+    }
+
+    .orbit-caption {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.88rem;
+      color: #8e8e93;
+    }
+
+    .orbit-caption b { color: #f5f5f7; font-weight: 600; }
+
+    .mnemonic {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: #a1a1a6;
+      max-width: 60ch;
+    }
+
+    .mnemonic b { color: #f5f5f7; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>The <span>Solar System.</span></h1>
+      <p class="lede">Eight planets circle our Sun. Tap one — it will tell you its secret.</p>
+    </header>
+
+    <div class="seg" id="seg">
+      <button class="active" data-view="cards">Meet the Planets</button>
+      <button data-view="orbit">Watch Them Orbit</button>
+    </div>
+
+    <main>
+      <section class="view active" id="view-cards">
+        <div class="grid" id="grid"></div>
+      </section>
+
+      <section class="view" id="view-orbit">
+        <div class="orbit-stage" id="stage"></div>
+        <p class="orbit-caption">
+          Planets close to the Sun race around <b>fast</b> — faraway planets take much longer.
+          Tap any planet to hear about it. (Sizes and distances not to scale!)
+        </p>
+      </section>
+    </main>
+
+    <p class="mnemonic">
+      Remember the order: <b>M</b>y <b>V</b>ery <b>E</b>asy <b>M</b>ethod
+      <b>J</b>ust <b>S</b>peeds <b>U</b>p <b>N</b>aming — Mercury, Venus, Earth, Mars,
+      Jupiter, Saturn, Uranus, Neptune.
+    </p>
+  </div>
+
+  <script>
+    const PLANETS = [
+      { name: "Mercury", color: "#9c8d7c", size: 44, ringPct: "16%", dot: "7px", dur: "6s",
+        fact: "The smallest planet, closest to the Sun. A whole year here lasts just 88 days.",
+        moons: 0, moonNote: "No moons at all — Mercury travels alone.",
+        moonSay: "Mercury has no moons at all." },
+      { name: "Venus", color: "#d9b23a", size: 62, ringPct: "24%", dot: "11px", dur: "10s",
+        fact: "The hottest planet of all — even hotter than Mercury. And it spins backwards.",
+        moons: 0, moonNote: "No moons — Venus travels alone too.",
+        moonSay: "Venus has no moons either." },
+      { name: "Earth", color: "#3f8fe0", size: 64, ringPct: "32%", dot: "12px", dur: "16s",
+        fact: "Home. The only planet we know with oceans, forests, animals — and you.",
+        moons: 1, moonNote: "The Moon — the bright friend you see at night.",
+        moonSay: "Earth has one moon — the Moon you see at night!" },
+      { name: "Mars", color: "#c85c35", size: 52, ringPct: "40%", dot: "9px", dur: "30s",
+        fact: "The red planet. Robot rovers are driving across it right now, looking for clues.",
+        moons: 2, moonNote: "Phobos and Deimos — two tiny, potato-shaped moons.",
+        moonSay: "Mars has two tiny moons, called Phobos and Deimos. They look like potatoes!" },
+      { name: "Jupiter", color: "#c29767", size: 96, ringPct: "54%", dot: "24px", dur: "64s",
+        fact: "The giant. More than 1,300 Earths could fit inside it.",
+        moons: 95, moonNote: "About 95! The four biggest are Io, Europa, Ganymede and Callisto — Ganymede is the biggest moon in the whole solar system.",
+        moonSay: "Jupiter has about 95 moons! The four biggest are Io, Europa, Ganymede, and Callisto." },
+      { name: "Saturn", color: "#d9c08a", size: 82, ring: true, ringPct: "68%", dot: "20px", dur: "96s",
+        fact: "Wears rings made of billions of pieces of ice and rock, sparkling in the sunlight.",
+        moons: 274, moonNote: "About 274 — the most of any planet! Titan is bigger than Mercury.",
+        moonSay: "Saturn has about 274 moons — more than any other planet! Its biggest moon, Titan, is even bigger than Mercury." },
+      { name: "Uranus", color: "#7fd4d1", size: 66, ringPct: "81%", dot: "15px", dur: "128s",
+        fact: "An ice-cold blue world that rolls around the Sun on its side, like a ball.",
+        moons: 28, moonNote: "About 28, named after story characters — like Titania and Oberon.",
+        moonSay: "Uranus has about 28 moons, with names from stories, like Titania and Oberon." },
+      { name: "Neptune", color: "#3b5bdb", size: 64, ringPct: "94%", dot: "14px", dur: "160s",
+        fact: "The windiest place we know — its storms blow faster than any wind on Earth.",
+        moons: 16, moonNote: "16 — the biggest, Triton, orbits backwards!",
+        moonSay: "Neptune has 16 moons. The biggest one, Triton, swims around it backwards!" }
+    ];
+
+    const ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"];
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    /* view toggle */
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.view).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    /* cards */
+    const grid = document.getElementById("grid");
+    PLANETS.forEach((p, i) => {
+      const card = document.createElement("div");
+      card.className = "planet";
+      const moonChip = p.moons === 0 ? "No moons" : (p.moons === 1 ? "1 moon" : (p.moons > 20 ? "About " + p.moons + " moons" : p.moons + " moons"));
+      card.innerHTML = `
+        <div class="ball-slot">
+          <div class="ball ${p.ring ? "ring" : ""}"
+               style="--c:${p.color}; width:${p.size}px; height:${p.size}px"></div>
+        </div>
+        <div class="order">${ORDINALS[i]} from the Sun</div>
+        <h2>${p.name}</h2>
+        <div class="fact"><div>
+          <p>${p.fact}</p>
+          <div class="moons"><span class="mchip">${moonChip}</span><br>${p.moonNote}</div>
+        </div></div>`;
+      card.addEventListener("click", () => {
+        const wasOpen = card.classList.contains("open");
+        document.querySelectorAll(".planet").forEach(c => c.classList.remove("open"));
+        if (!wasOpen) {
+          card.classList.add("open");
+          speak(`${p.name}. ${p.fact} ${p.moonSay}`);
+        } else {
+          speechSynthesis.cancel();
+        }
+      });
+      grid.appendChild(card);
+    });
+
+    /* orbit view */
+    const stage = document.getElementById("stage");
+    const sun = document.createElement("div");
+    sun.className = "sun";
+    sun.title = "The Sun";
+    sun.addEventListener("click", () =>
+      speak("The Sun! A giant ball of burning gas. It gives us light and warmth, and every planet circles around it."));
+    stage.appendChild(sun);
+
+    PLANETS.forEach((p, i) => {
+      const track = document.createElement("div");
+      track.className = "ring-track";
+      track.style.setProperty("--r", p.ringPct);
+
+      const carrier = document.createElement("div");
+      carrier.className = "carrier";
+      carrier.style.setProperty("--t", p.dur);
+      /* start each planet at a different point on its ring */
+      carrier.style.animationDelay = "-" + (parseFloat(p.dur) * (i * 0.13 % 1)) + "s";
+
+      const body = document.createElement("div");
+      body.className = "body";
+
+      const spinback = document.createElement("div");
+      spinback.className = "spinback";
+      spinback.style.setProperty("--t", p.dur);
+      spinback.style.animationDelay = carrier.style.animationDelay;
+
+      const dot = document.createElement("div");
+      dot.className = "dot";
+      dot.style.setProperty("--c", p.color);
+      dot.style.setProperty("--d", p.dot);
+      dot.title = p.name;
+      dot.addEventListener("click", () => speak(`${p.name}. ${p.fact} ${p.moonSay}`));
+
+      const label = document.createElement("span");
+      label.className = "dot-label";
+      label.style.setProperty("--d", p.dot);
+      label.textContent = p.name;
+
+      spinback.appendChild(dot);
+      spinback.appendChild(label);
+      body.appendChild(spinback);
+      carrier.appendChild(body);
+      track.appendChild(carrier);
+      stage.appendChild(track);
+    });
+  </script>
+</body>
+</html>

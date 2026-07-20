@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .hero { padding: clamp(64px, 12vh, 120px) 0 clamp(48px, 8vh, 80px); }
+
+    .hero h1 {
+      font-size: clamp(2.8rem, 8vw, 4.6rem);
+      letter-spacing: -0.03em;
+    }
+
+    .hero h1 .name {
+      background: linear-gradient(100deg, #0090f7 0%, #7d55ff 45%, #f5317f 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero .lede { margin-top: 16px; }
+
+    .tools {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .tool {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      text-decoration: none;
+      color: var(--ink);
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 26px 26px;
+      transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+    }
+
+    .tool:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: var(--shadow-md);
+    }
+
+    .tool:active { transform: scale(0.99); transition-duration: 0.1s; }
+
+    .tile {
+      flex: none;
+      width: 68px;
+      height: 68px;
+      border-radius: 21px;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      background: var(--tile, #ddd);
+      box-shadow: inset 0 -14px 24px rgba(0, 0, 0, 0.12),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .tool h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .tool p {
+      margin-top: 3px;
+      font-size: 0.94rem;
+      color: var(--ink-2);
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+    }
+
+    .tool .chev {
+      margin-left: auto;
+      flex: none;
+      color: var(--ink-3);
+      font-size: 1.3rem;
+      font-weight: 300;
+      transition: transform 0.35s var(--ease), color 0.35s var(--ease);
+    }
+
+    .tool:hover .chev { transform: translateX(4px); color: var(--blue); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Hello, <span class="name">Sahasra.</span></h1>
+      <p class="lede">What would you like to learn today?</p>
+    </header>
+
+    <main class="tools">
+      <a class="tool" href="tricky-words.html" style="--tile: linear-gradient(145deg, #ff9d6b, #ff5f9e)">
+        <span class="tile">📖</span>
+        <span>
+          <h2>Tricky Words</h2>
+          <p>Learn the words, play the game, win medals.</p>
+        </span>
+        <span class="chev">›</span>
+      </a>
+
+      <a class="tool" href="numbers.html" style="--tile: linear-gradient(145deg, #35d07f, #12b3a8)">
+        <span class="tile">🔢</span>
+        <span>
+          <h2>Numbers</h2>
+          <p>Count, explore the hundred board, and add.</p>
+        </span>
+        <span class="chev">›</span>
+      </a>
+
+      <a class="tool" href="planets.html" style="--tile: linear-gradient(145deg, #4c68ff, #2a3bed)">
+        <span class="tile">🪐</span>
+        <span>
+          <h2>The Solar System</h2>
+          <p>Meet the eight planets around our Sun.</p>
+        </span>
+        <span class="chev">›</span>
+      </a>
+
+      <a class="tool" href="globe.html" style="--tile: linear-gradient(145deg, #38c9f5, #2a63f6)">
+        <span class="tile">🌍</span>
+        <span>
+          <h2>The Globe</h2>
+          <p>Countries, flags and capital cities.</p>
+        </span>
+        <span class="chev">›</span>
+      </a>
+
+      <a class="tool" href="robots.html" style="--tile: linear-gradient(145deg, #a855f7, #6366f1)">
+        <span class="tile">🤖</span>
+        <span>
+          <h2>Word Robots</h2>
+          <p>The secret of computers that can talk.</p>
+        </span>
+        <span class="chev">›</span>
+      </a>
+
+      <a class="tool" href="wonders.html" style="--tile: linear-gradient(145deg, #f7b52c, #f2803b)">
+        <span class="tile">🏛️</span>
+        <span>
+          <h2>Seven Wonders</h2>
+          <p>Travel the world, one wonder at a time.</p>
+        </span>
+        <span class="chev">›</span>
+      </a>
+    </main>
+
+    <footer>Made with love, for Sahasra.</footer>
+  </div>
+</body>
+</html>
