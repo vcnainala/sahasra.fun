@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Time — Sahasra</title>
+  <link rel="stylesheet" href="styles.css?v=2" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    /* analog clock */
+    .clock {
+      position: relative;
+      width: clamp(170px, 38vw, 220px);
+      aspect-ratio: 1;
+      border: 7px solid var(--ink);
+      border-radius: 50%;
+      margin: 24px auto 8px;
+      background: var(--surface);
+    }
+
+    .clock .tick {
+      position: absolute;
+      width: 4px;
+      height: 11px;
+      border-radius: 2px;
+      background: var(--ink-3);
+    }
+
+    .clock .num {
+      position: absolute;
+      font-size: 1rem;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+    }
+
+    .hand {
+      position: absolute;
+      left: 50%;
+      bottom: 50%;
+      transform-origin: 50% 100%;
+      border-radius: 6px;
+      background: var(--ink);
+      transition: transform 0.4s var(--ease);
+    }
+
+    .hand.hour { width: 9px; height: 26%; margin-left: -4.5px; }
+    .hand.minute { width: 5px; height: 38%; margin-left: -2.5px; background: var(--blue); }
+
+    .clock .pin {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--ink);
+      transform: translate(-50%, -50%);
+    }
+
+    .hand-key {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+      font-size: 0.88rem;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+    }
+
+    .hand-key .k { display: inline-flex; align-items: center; gap: 6px; }
+    .hand-key .sw { width: 22px; height: 5px; border-radius: 3px; background: var(--ink); }
+    .hand-key .sw.blue { background: var(--blue); }
+
+    /* set-the-clock controls */
+    .setrow { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+    .setbtn {
+      font-family: var(--font);
+      font-size: 1.05rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 18px;
+      background: var(--fill);
+      color: var(--ink);
+      padding: 16px 24px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .setbtn:hover { background: var(--fill-2); }
+    .setbtn:active { transform: scale(0.94); }
+
+    .target-pill {
+      display: inline-block;
+      font-size: 1.15rem;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--blue) 12%, var(--surface));
+      color: var(--blue);
+      border-radius: 999px;
+      padding: 10px 24px;
+      margin-top: 20px;
+    }
+
+    /* my day tiles */
+    .day-tiles { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+
+    .day-tile {
+      font-family: var(--font);
+      width: 120px;
+      border: none;
+      border-radius: 22px;
+      background: var(--fill);
+      padding: 18px 8px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .day-tile .e { font-size: 2.6rem; }
+    .day-tile .w { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); }
+    .day-tile:hover { background: var(--fill-2); }
+    .day-tile:active { transform: scale(0.94); }
+    .day-tile.right { background: var(--green); }
+    .day-tile.right .w { color: #fff; }
+    .day-tile.wrong { background: color-mix(in srgb, var(--red) 18%, var(--fill)); animation: gshake 0.35s; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Time.</h1>
+      <p class="lede">Little hand, big hand — learn the clock, set it yourself, and put your day in order.</p>
+    </header>
+
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="learn">Learn the Clock</button>
+      <button data-tab="read">What Time Is It?</button>
+      <button data-tab="set">Set the Clock</button>
+      <button data-tab="day">My Day</button>
+      <button data-tab="long">How Long?</button>
+    </div>
+
+    <main>
+      <!-- learn -->
+      <section class="gpanel active" id="panel-learn">
+        <div class="gtop"><h2>Tap next — the clock explains itself</h2></div>
+        <div class="hand-key">
+          <span class="k"><span class="sw"></span> little hand · hours</span>
+          <span class="k"><span class="sw blue"></span> big hand · minutes</span>
+        </div>
+        <div class="clock" id="learn-clock"></div>
+        <div class="bigq" id="learn-cap" style="font-size:clamp(1.3rem,4vw,1.8rem);margin:14px 0 18px"></div>
+        <div class="choices">
+          <button class="choice" id="learn-hear">🔊</button>
+          <button class="choice" id="learn-next">Next →</button>
+        </div>
+      </section>
+
+      <!-- read -->
+      <section class="gpanel" id="panel-read">
+        <div class="gtop"><h2>What time does the clock show?</h2><span class="pill" id="read-score">★ 0</span></div>
+        <div class="clock" id="read-clock"></div>
+        <div class="choices" id="read-choices"></div>
+        <div class="feedback" id="read-feedback"></div>
+      </section>
+
+      <!-- set -->
+      <section class="gpanel" id="panel-set">
+        <div class="gtop"><h2>Move the hands yourself!</h2><span class="pill" id="set-score">★ 0</span></div>
+        <div class="target-pill" id="set-target"></div>
+        <div class="clock" id="set-clock"></div>
+        <div class="setrow">
+          <button class="setbtn" id="set-hour">Little hand +1</button>
+          <button class="setbtn" id="set-min"></button>
+          <button class="setbtn" id="set-hear">🔊</button>
+        </div>
+        <div class="feedback" id="set-feedback"></div>
+      </section>
+
+      <!-- my day -->
+      <section class="gpanel" id="panel-day">
+        <div class="gtop"><h2 id="day-q">My day</h2><span class="pill" id="day-score">★ 0</span></div>
+        <div class="day-tiles" id="day-tiles"></div>
+        <div class="feedback" id="day-feedback"></div>
+      </section>
+
+      <!-- how long -->
+      <section class="gpanel" id="panel-long">
+        <div class="gtop"><h2 id="long-q">How long does it take?</h2><span class="pill" id="long-score">★ 0</span></div>
+        <div class="clock" id="long-clock" style="display:none"></div>
+        <div class="day-tiles" id="long-tiles"></div>
+        <div class="choices" id="long-choices"></div>
+        <div class="feedback" id="long-feedback"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+
+    function speak(t) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    let LVL = 1;
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    function ask(cfg) {
+      const box = document.getElementById(cfg.box);
+      const fb = document.getElementById(cfg.fb);
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      cfg.options.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.innerHTML = cfg.label ? cfg.label(o) : o;
+        b.addEventListener("click", () => {
+          if (cfg.isRight(o)) {
+            b.classList.add("right");
+            cfg.score.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(cfg.say(o));
+            setTimeout(cfg.next, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    /* ---------- clock rendering ---------- */
+    function buildClock(id) {
+      const c = document.getElementById(id);
+      c.innerHTML = '<div class="hand hour"></div><div class="hand minute"></div><div class="pin"></div>';
+      for (let i = 0; i < 12; i++) {
+        const ang = (i * 30 - 90) * Math.PI / 180;
+        const t = document.createElement("div");
+        t.className = "tick";
+        t.style.left = `calc(${50 + 45 * Math.cos(ang)}% - 2px)`;
+        t.style.top = `calc(${50 + 45 * Math.sin(ang)}% - 5.5px)`;
+        t.style.transform = `rotate(${i * 30}deg)`;
+        c.appendChild(t);
+      }
+      for (let i = 1; i <= 12; i++) {
+        const ang = (i * 30 - 90) * Math.PI / 180;
+        const n = document.createElement("div");
+        n.className = "num";
+        n.textContent = i;
+        n.style.left = (50 + 36 * Math.cos(ang)) + "%";
+        n.style.top = (50 + 36 * Math.sin(ang)) + "%";
+        c.appendChild(n);
+      }
+    }
+
+    function setHands(id, h, m) {
+      const c = document.getElementById(id);
+      c.querySelector(".minute").style.transform = `rotate(${m * 6}deg)`;
+      c.querySelector(".hour").style.transform = `rotate(${(h % 12) * 30 + m * 0.5}deg)`;
+    }
+
+    function timeLabel(h, m) {
+      if (m === 0) return `${h} o'clock`;
+      if (m === 30) return `half past ${h}`;
+      if (m === 15) return `quarter past ${h}`;
+      if (m === 45) return `quarter to ${h % 12 + 1}`;
+      return `${h}:${String(m).padStart(2, "0")}`;
+    }
+
+    function sayTime(h, m) {
+      if (m === 0) return `${h} o'clock`;
+      if (m === 30) return `half past ${h}`;
+      if (m === 15) return `quarter past ${h}`;
+      if (m === 45) return `quarter to ${h % 12 + 1}`;
+      return m < 30 ? `${m} minutes past ${h}` : `${60 - m} minutes to ${h % 12 + 1}`;
+    }
+
+    function minutesPool() {
+      return [[0, 30], [0, 15, 30, 45], [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55],
+              [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]][LVL - 1];
+    }
+
+    /* ---------- learn the clock ---------- */
+    const LESSONS = [
+      { h: 12, m: 0, cap: "Meet the clock!", say: "This is a clock! The little hand counts hours. The big blue hand counts minutes." },
+      { h: 3, m: 0, cap: "3 o'clock", say: "When the big hand points straight up to 12, it is something o'clock. The little hand points at 3 — so it is 3 o'clock!" },
+      { h: 7, m: 0, cap: "7 o'clock", say: "Big hand on 12 again. Now the little hand points at 7 — 7 o'clock!" },
+      { h: 4, m: 30, cap: "Half past 4", say: "When the big hand points straight down to 6, half the hour has gone. It is half past 4!" },
+      { h: 9, m: 15, cap: "Quarter past 9", say: "When the big hand points at 3, a quarter of the hour has passed. Quarter past 9!" },
+      { h: 9, m: 45, cap: "Quarter to 10", say: "When the big hand points at 9, only a quarter is left. Quarter to 10!" },
+      { h: 2, m: 25, cap: "Counting in fives", say: "Each number counts 5 minutes for the big hand. 5, 10, 15, 20, 25 — the clock shows 25 minutes past 2!" }
+    ];
+    let lessonIdx = 0;
+    function showLesson() {
+      const maxLesson = [4, 6, 7, 7][LVL - 1];
+      const l = LESSONS[lessonIdx % maxLesson];
+      setHands("learn-clock", l.h, l.m);
+      document.getElementById("learn-cap").textContent = l.cap;
+      speak(l.say);
+    }
+    document.getElementById("learn-next").addEventListener("click", () => { lessonIdx++; showLesson(); });
+    document.getElementById("learn-hear").addEventListener("click", () => {
+      speak(LESSONS[lessonIdx % [4, 6, 7, 7][LVL - 1]].say);
+    });
+
+    /* ---------- what time is it ---------- */
+    const readScore = scoreOf("read-score");
+    function newReadRound() {
+      const pool = minutesPool();
+      const h = 1 + rand(12);
+      const m = pool[rand(pool.length)];
+      setHands("read-clock", h, m);
+      const ans = timeLabel(h, m);
+      const opts = new Set([ans]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 60)
+        opts.add(timeLabel(1 + rand(12), pool[rand(pool.length)]));
+      ask({
+        box: "read-choices", fb: "read-feedback", score: readScore,
+        options: shuffle([...opts]),
+        label: o => `<span style="font-size:1.05rem">${o}</span>`,
+        isRight: o => o === ans,
+        say: () => `Yes! The clock shows ${sayTime(h, m)}!`,
+        next: newReadRound
+      });
+      speak("What time does the clock show?");
+    }
+
+    /* ---------- set the clock ---------- */
+    const setScore = scoreOf("set-score");
+    let cur = { h: 12, m: 0 }, target = { h: 3, m: 0 };
+    function minStep() { return [30, 15, 5, 5][LVL - 1]; }
+    function drawSet() { setHands("set-clock", cur.h, cur.m); }
+    function checkSet() {
+      if (cur.h === target.h && cur.m === target.m) {
+        setScore.add();
+        const fb = document.getElementById("set-feedback");
+        fb.textContent = PRAISE[rand(PRAISE.length)];
+        fb.classList.add("good");
+        speak(`Yes! You made the clock show ${sayTime(target.h, target.m)}! Amazing!`);
+        setTimeout(newSetRound, 2600);
+      }
+    }
+    function newSetRound() {
+      const pool = minutesPool();
+      target = { h: 1 + rand(12), m: pool[rand(pool.length)] };
+      do { cur = { h: 1 + rand(12), m: pool[rand(pool.length)] }; }
+      while (cur.h === target.h && cur.m === target.m);
+      const fb = document.getElementById("set-feedback");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      document.getElementById("set-target").textContent = "Make it show: " + timeLabel(target.h, target.m);
+      document.getElementById("set-min").textContent = `Big hand +${minStep()} min`;
+      drawSet();
+      speak(`Can you make the clock show ${sayTime(target.h, target.m)}?`);
+    }
+    document.getElementById("set-hour").addEventListener("click", () => {
+      cur.h = cur.h % 12 + 1;
+      drawSet();
+      checkSet();
+    });
+    document.getElementById("set-min").addEventListener("click", () => {
+      cur.m = (cur.m + minStep()) % 60;
+      drawSet();
+      checkSet();
+    });
+    document.getElementById("set-hear").addEventListener("click", () =>
+      speak(`Make the clock show ${sayTime(target.h, target.m)}!`));
+
+    /* ---------- my day ---------- */
+    const dayScore = scoreOf("day-score");
+    const ROUTINE = [
+      { e: "🌅", w: "wake up" }, { e: "🪥", w: "brush teeth" }, { e: "🥣", w: "breakfast" },
+      { e: "🎒", w: "school" }, { e: "🍱", w: "lunch" }, { e: "⚽", w: "play" },
+      { e: "🍽️", w: "dinner" }, { e: "🛁", w: "bath" }, { e: "📖", w: "story" }, { e: "🛏️", w: "bed" }
+    ];
+    function newDayRound() {
+      const fb = document.getElementById("day-feedback");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      const tiles = document.getElementById("day-tiles");
+      tiles.innerHTML = "";
+      const mode = rand(2);
+      let picks, target, q;
+      if (mode === 0) {
+        const i = rand(ROUTINE.length - 3);
+        const j = i + 1 + rand(Math.min(4, ROUTINE.length - i - 1));
+        picks = shuffle([ROUTINE[i], ROUTINE[j]]);
+        target = ROUTINE[i];
+        q = `Which comes FIRST in your day?`;
+      } else {
+        const i = rand(ROUTINE.length - 1);
+        target = ROUTINE[i + 1];
+        const others = shuffle(ROUTINE.filter(x => x !== target && x !== ROUTINE[i])).slice(0, 2);
+        picks = shuffle([target, ...others]);
+        q = `What comes right after “${ROUTINE[i].w}”?`;
+      }
+      document.getElementById("day-q").textContent = q;
+      picks.forEach(p => {
+        const b = document.createElement("button");
+        b.className = "day-tile";
+        b.innerHTML = `<span class="e">${p.e}</span><span class="w">${p.w}</span>`;
+        b.addEventListener("click", () => {
+          if (p === target) {
+            b.classList.add("right");
+            dayScore.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(mode === 0
+              ? `Yes! We ${target.w} first!`
+              : `Yes! After that comes ${target.w}!`);
+            setTimeout(newDayRound, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        tiles.appendChild(b);
+      });
+      speak(q);
+    }
+
+    /* ---------- how long ---------- */
+    const longScore = scoreOf("long-score");
+    const DURATIONS = [
+      { e: "👁️", w: "a blink", secs: 1 },
+      { e: "🪥", w: "brushing teeth", secs: 120 },
+      { e: "🥣", w: "eating breakfast", secs: 900 },
+      { e: "🎬", w: "watching a film", secs: 6000 },
+      { e: "🏫", w: "a school day", secs: 21600 },
+      { e: "😴", w: "a whole night's sleep", secs: 36000 },
+      { e: "🌻", w: "growing a sunflower", secs: 5000000 }
+    ];
+    function newLongRound() {
+      const fb = document.getElementById("long-feedback");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      const tiles = document.getElementById("long-tiles");
+      const choicesBox = document.getElementById("long-choices");
+      const clock = document.getElementById("long-clock");
+      tiles.innerHTML = "";
+      choicesBox.innerHTML = "";
+
+      if (LVL <= 2) {
+        /* which takes longer / shorter */
+        clock.style.display = "none";
+        let i = rand(DURATIONS.length), j = rand(DURATIONS.length);
+        while (j === i) j = rand(DURATIONS.length);
+        const a = DURATIONS[i], b = DURATIONS[j];
+        const wantLonger = rand(2) === 0;
+        const target = wantLonger
+          ? (a.secs > b.secs ? a : b)
+          : (a.secs < b.secs ? a : b);
+        const q = wantLonger ? "Which takes LONGER?" : "Which is QUICKER?";
+        document.getElementById("long-q").textContent = q;
+        shuffle([a, b]).forEach(p => {
+          const t = document.createElement("button");
+          t.className = "day-tile";
+          t.innerHTML = `<span class="e">${p.e}</span><span class="w">${p.w}</span>`;
+          t.addEventListener("click", () => {
+            if (p === target) {
+              t.classList.add("right");
+              longScore.add();
+              fb.textContent = PRAISE[rand(PRAISE.length)];
+              fb.classList.add("good");
+              speak(`Yes! ${target.w} takes ${wantLonger ? "much longer" : "much less time"}!`);
+              setTimeout(newLongRound, 2500);
+            } else {
+              t.classList.add("wrong");
+              fb.textContent = OOPS[rand(OOPS.length)];
+              setTimeout(() => t.classList.remove("wrong"), 450);
+            }
+          });
+          tiles.appendChild(t);
+        });
+        speak(q);
+      } else {
+        /* elapsed time with the clock */
+        clock.style.display = "";
+        const h = 1 + rand(10);
+        const m = LVL === 4 && rand(2) ? 30 : 0;
+        const addH = 1 + rand(3);
+        const addM = LVL === 4 && rand(2) ? 30 : 0;
+        let eh = h + addH, em = m + addM;
+        if (em >= 60) { em -= 60; eh += 1; }
+        eh = (eh - 1) % 12 + 1;
+        setHands("long-clock", h, m);
+        const durText = addM ? `${addH} and a half hours` : `${addH} hour${addH > 1 ? "s" : ""}`;
+        const q = `The party starts in ${durText}. What time will it be?`;
+        document.getElementById("long-q").textContent =
+          `It is ${timeLabel(h, m)}. ` + q;
+        const ans = timeLabel(eh, em);
+        const opts = new Set([ans]);
+        let guard = 0;
+        while (opts.size < 3 && guard++ < 40) {
+          const oh = (eh + rand(3) - 1 + 11) % 12 + 1;
+          const om = rand(2) ? em : (em === 0 ? 30 : 0);
+          opts.add(timeLabel(oh, om));
+        }
+        ask({
+          box: "long-choices", fb: "long-feedback", score: longScore,
+          options: shuffle([...opts]),
+          label: o => `<span style="font-size:1.05rem">${o}</span>`,
+          isRight: o => o === ans,
+          say: () => `Yes! ${durText} after ${sayTime(h, m)} is ${sayTime(eh, em)}!`,
+          next: newLongRound
+        });
+        speak(`It is ${sayTime(h, m)}. ${q}`);
+      }
+    }
+
+    function restartAll() {
+      lessonIdx = 0;
+      showLesson();
+      newReadRound(); newSetRound(); newDayRound(); newLongRound();
+      speechSynthesis.cancel();
+    }
+
+    buildClock("learn-clock");
+    buildClock("read-clock");
+    buildClock("set-clock");
+    buildClock("long-clock");
+    restartAll();
+  </script>
+</body>
+</html>

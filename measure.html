@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Measure — Sahasra</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
   <style>
     .seg { margin-bottom: 24px; }
 
@@ -369,10 +369,12 @@
       const c = document.getElementById("clock");
       c.innerHTML = '<div class="hand hour" id="hh"></div><div class="hand minute" id="mh"></div><div class="pin"></div>';
       for (let i = 0; i < 12; i++) {
-        const ang = i * 30;
+        const ang = (i * 30 - 90) * Math.PI / 180;
         const t = document.createElement("div");
         t.className = "tick";
-        t.style.transform = `rotate(${ang}deg) translate(-50%, calc(-1 * (50cqw)))`;
+        t.style.left = `calc(${50 + 45 * Math.cos(ang)}% - 2px)`;
+        t.style.top = `calc(${50 + 45 * Math.sin(ang)}% - 5px)`;
+        t.style.transform = `rotate(${i * 30}deg)`;
         c.appendChild(t);
       }
       for (let i = 1; i <= 12; i++) {
