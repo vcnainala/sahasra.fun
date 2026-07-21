@@ -6,7 +6,7 @@
   <title>Sahasra</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .hero { padding: clamp(64px, 12vh, 120px) 0 clamp(48px, 8vh, 80px); }
+    .hero { padding: clamp(56px, 10vh, 100px) 0 clamp(36px, 6vh, 60px); }
 
     .hero h1 {
       font-size: clamp(2.8rem, 8vw, 4.6rem);
@@ -21,6 +21,17 @@
     }
 
     .hero .lede { margin-top: 16px; }
+
+    .sect {
+      margin: 44px 0 18px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .sect:first-of-type { margin-top: 0; }
 
     .tools {
       display: grid;
@@ -37,7 +48,7 @@
       background: var(--surface);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-sm);
-      padding: 26px 26px;
+      padding: 24px 24px;
       transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
     }
 
@@ -50,26 +61,26 @@
 
     .tile {
       flex: none;
-      width: 68px;
-      height: 68px;
-      border-radius: 21px;
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
       display: grid;
       place-items: center;
-      font-size: 2rem;
+      font-size: 1.9rem;
       background: var(--tile, #ddd);
       box-shadow: inset 0 -14px 24px rgba(0, 0, 0, 0.12),
                   inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
 
     .tool h2 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 600;
       letter-spacing: -0.015em;
     }
 
     .tool p {
       margin-top: 3px;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       color: var(--ink-2);
       line-height: 1.4;
       letter-spacing: -0.005em;
@@ -94,60 +105,120 @@
       <p class="lede">What would you like to learn today?</p>
     </header>
 
-    <main class="tools">
-      <a class="tool" href="tricky-words.html" style="--tile: linear-gradient(145deg, #ff9d6b, #ff5f9e)">
-        <span class="tile">📖</span>
-        <span>
-          <h2>Tricky Words</h2>
-          <p>Learn the words, play the game, win medals.</p>
-        </span>
-        <span class="chev">›</span>
-      </a>
+    <main>
+      <h2 class="sect">Maths</h2>
+      <div class="tools">
+        <a class="tool" href="numbers.html" style="--tile: linear-gradient(145deg, #35d07f, #12b3a8)">
+          <span class="tile">🔢</span>
+          <span>
+            <h2>Numbers</h2>
+            <p>Counting, place value, ordering and more.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
 
-      <a class="tool" href="numbers.html" style="--tile: linear-gradient(145deg, #35d07f, #12b3a8)">
-        <span class="tile">🔢</span>
-        <span>
-          <h2>Numbers</h2>
-          <p>Count, explore the hundred board, and add.</p>
-        </span>
-        <span class="chev">›</span>
-      </a>
+        <a class="tool" href="arithmetic.html" style="--tile: linear-gradient(145deg, #fda085, #f6416c)">
+          <span class="tile">➕</span>
+          <span>
+            <h2>Add &amp; Subtract</h2>
+            <p>Number bonds, sums and column methods.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
 
-      <a class="tool" href="planets.html" style="--tile: linear-gradient(145deg, #4c68ff, #2a3bed)">
-        <span class="tile">🪐</span>
-        <span>
-          <h2>The Solar System</h2>
-          <p>Meet the eight planets around our Sun.</p>
-        </span>
-        <span class="chev">›</span>
-      </a>
+        <a class="tool" href="times-tables.html" style="--tile: linear-gradient(145deg, #f5317f, #7b2ff7)">
+          <span class="tile">✖️</span>
+          <span>
+            <h2>Times Tables</h2>
+            <p>Tables, arrays and sharing out.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
 
-      <a class="tool" href="globe.html" style="--tile: linear-gradient(145deg, #38c9f5, #2a63f6)">
-        <span class="tile">🌍</span>
-        <span>
-          <h2>The Globe</h2>
-          <p>Countries, flags and capital cities.</p>
-        </span>
-        <span class="chev">›</span>
-      </a>
+        <a class="tool" href="fractions.html" style="--tile: linear-gradient(145deg, #ff9a9e, #ec4899)">
+          <span class="tile">🍕</span>
+          <span>
+            <h2>Fractions</h2>
+            <p>Halves, quarters and fair shares.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
 
-      <a class="tool" href="robots.html" style="--tile: linear-gradient(145deg, #a855f7, #6366f1)">
-        <span class="tile">🤖</span>
-        <span>
-          <h2>Word Robots</h2>
-          <p>The secret of computers that can talk.</p>
-        </span>
-        <span class="chev">›</span>
-      </a>
+        <a class="tool" href="shapes.html" style="--tile: linear-gradient(145deg, #00c7be, #0071e3)">
+          <span class="tile">🔷</span>
+          <span>
+            <h2>Shapes &amp; Space</h2>
+            <p>2D, 3D, turns and treasure grids.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
 
-      <a class="tool" href="wonders.html" style="--tile: linear-gradient(145deg, #f7b52c, #f2803b)">
-        <span class="tile">🏛️</span>
-        <span>
-          <h2>Seven Wonders</h2>
-          <p>Travel the world, one wonder at a time.</p>
-        </span>
-        <span class="chev">›</span>
-      </a>
+        <a class="tool" href="measure.html" style="--tile: linear-gradient(145deg, #8fa8bd, #4a6785)">
+          <span class="tile">📏</span>
+          <span>
+            <h2>Measure</h2>
+            <p>Lengths, clocks, coins, days and months.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
+
+        <a class="tool" href="data.html" style="--tile: linear-gradient(145deg, #c3ec52, #0ba360)">
+          <span class="tile">📊</span>
+          <span>
+            <h2>Data</h2>
+            <p>Pictograms, bar charts and tables.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
+      </div>
+
+      <h2 class="sect">Words &amp; World</h2>
+      <div class="tools">
+        <a class="tool" href="tricky-words.html" style="--tile: linear-gradient(145deg, #ff9d6b, #ff5f9e)">
+          <span class="tile">📖</span>
+          <span>
+            <h2>Tricky Words</h2>
+            <p>Learn the words, play the game, win medals.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
+
+        <a class="tool" href="planets.html" style="--tile: linear-gradient(145deg, #4c68ff, #2a3bed)">
+          <span class="tile">🪐</span>
+          <span>
+            <h2>The Solar System</h2>
+            <p>Meet the eight planets around our Sun.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
+
+        <a class="tool" href="globe.html" style="--tile: linear-gradient(145deg, #38c9f5, #2a63f6)">
+          <span class="tile">🌍</span>
+          <span>
+            <h2>The Globe</h2>
+            <p>Countries, flags and capital cities.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
+
+        <a class="tool" href="wonders.html" style="--tile: linear-gradient(145deg, #f7b52c, #f2803b)">
+          <span class="tile">🏛️</span>
+          <span>
+            <h2>Seven Wonders</h2>
+            <p>Travel the world, one wonder at a time.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
+
+        <a class="tool" href="robots.html" style="--tile: linear-gradient(145deg, #a855f7, #6366f1)">
+          <span class="tile">🤖</span>
+          <span>
+            <h2>Word Robots</h2>
+            <p>The secret of computers that can talk.</p>
+          </span>
+          <span class="chev">›</span>
+        </a>
+      </div>
     </main>
 
     <footer>Made with love, for Sahasra.</footer>

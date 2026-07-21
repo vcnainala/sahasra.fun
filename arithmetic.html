@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Add &amp; Subtract — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    .pets-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin: 26px 0 0;
+      font-size: clamp(1.6rem, 5vw, 2.2rem);
+      min-height: 1.4em;
+    }
+
+    .pets-group {
+      background: var(--fill);
+      border-radius: 18px;
+      padding: 12px 16px;
+      max-width: 8.5em;
+      letter-spacing: 0.12em;
+      line-height: 1.5;
+    }
+
+    .pets-op { font-size: 2rem; font-weight: 600; color: var(--ink-3); }
+
+    .gone { opacity: 0.25; filter: grayscale(1); }
+
+    .colsum {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      font-size: clamp(1.8rem, 6vw, 2.6rem);
+      line-height: 1.35;
+      display: inline-block;
+      text-align: right;
+      margin: 26px 0;
+      white-space: pre;
+      border-bottom: none;
+    }
+
+    .colsum .rule {
+      border-top: 3px solid var(--ink);
+      display: block;
+      margin-top: 4px;
+      padding-top: 4px;
+      color: var(--blue);
+    }
+
+    .bond-viz {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .bond-bar {
+      display: flex;
+      width: min(320px, 80vw);
+      height: 44px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .bond-bar .p1 { background: var(--blue); }
+    .bond-bar .p2 { background: var(--fill-2); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Add &amp; Subtract.</h1>
+      <p class="lede">Adding, taking away, number bonds and column sums — from little numbers to big ones.</p>
+    </header>
+
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="add">Adding</button>
+      <button data-tab="sub">Taking Away</button>
+      <button data-tab="bonds">Number Bonds</button>
+      <button data-tab="col">Column Sums</button>
+    </div>
+
+    <main>
+      <section class="gpanel active" id="panel-add">
+        <div class="gtop"><h2>What does it make?</h2><span class="pill" id="add-score">★ 0</span></div>
+        <div class="pets-row" id="add-pets"></div>
+        <div class="bigq" id="add-q"></div>
+        <div class="choices" id="add-choices"></div>
+        <div class="feedback" id="add-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-sub">
+        <div class="gtop"><h2>How many are left?</h2><span class="pill" id="sub-score">★ 0</span></div>
+        <div class="pets-row" id="sub-pets"></div>
+        <div class="bigq" id="sub-q"></div>
+        <div class="choices" id="sub-choices"></div>
+        <div class="feedback" id="sub-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-bonds">
+        <div class="gtop"><h2>Find the missing piece</h2><span class="pill" id="bonds-score">★ 0</span></div>
+        <div class="bigq" id="bonds-q"></div>
+        <div class="bond-viz"><div class="bond-bar" id="bond-bar"></div></div>
+        <div class="choices" id="bonds-choices"></div>
+        <div class="feedback" id="bonds-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-col">
+        <div class="gtop"><h2>Solve it like at school</h2><span class="pill" id="col-score">★ 0</span></div>
+        <div class="colsum" id="col-q"></div>
+        <div class="choices" id="col-choices"></div>
+        <div class="feedback" id="col-feedback"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const ANIMALS = ["🐶", "🐱", "🐰", "🐸", "🐥", "🦁", "🐼", "🦊"];
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+
+    function speak(t) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    function makeChoices(ans, spread) {
+      const s = new Set([ans]);
+      let guard = 0;
+      while (s.size < 3 && guard++ < 200) {
+        const alt = ans + (rand(spread * 2 + 1) - spread);
+        if (alt >= 0 && alt !== ans) s.add(alt);
+      }
+      return shuffle([...s]);
+    }
+
+    let LVL = 1;
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    function ask(cfg) {
+      const box = document.getElementById(cfg.box);
+      const fb = document.getElementById(cfg.fb);
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      cfg.options.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.innerHTML = cfg.label ? cfg.label(o) : o;
+        b.addEventListener("click", () => {
+          if (o === cfg.answer) {
+            b.classList.add("right");
+            cfg.score.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(cfg.say);
+            if (cfg.after) cfg.after();
+            setTimeout(cfg.next, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    const RANGES = [[1, 10], [10, 99], [100, 999], [1000, 9999]];
+    function pick(range) { return range[0] + rand(range[1] - range[0] + 1); }
+    function spreadFor(n) { return Math.max(2, Math.round(n * 0.15)); }
+
+    /* ---------- adding ---------- */
+    const addScore = scoreOf("add-score");
+    function newAddRound() {
+      const r = RANGES[LVL - 1];
+      const a = pick(r), b = pick(r);
+      const pets = document.getElementById("add-pets");
+      pets.innerHTML = "";
+      if (LVL === 1) {
+        const e = ANIMALS[rand(ANIMALS.length)];
+        pets.innerHTML =
+          `<span class="pets-group">${Array(a).fill(e).join(" ")}</span>
+           <span class="pets-op">+</span>
+           <span class="pets-group">${Array(b).fill(e).join(" ")}</span>`;
+      }
+      document.getElementById("add-q").innerHTML = `${a} + ${b} = <span class="q">?</span>`;
+      ask({
+        box: "add-choices", fb: "add-feedback", score: addScore,
+        options: makeChoices(a + b, spreadFor(a + b)), answer: a + b,
+        say: `Yes! ${a} plus ${b} makes ${a + b}!`, next: newAddRound
+      });
+    }
+
+    /* ---------- taking away ---------- */
+    const subScore = scoreOf("sub-score");
+    function newSubRound() {
+      const r = RANGES[LVL - 1];
+      let a = pick(r), b = pick(r);
+      if (b > a) [a, b] = [b, a];
+      if (a === b) a = Math.min(r[1], a + 1);
+      const pets = document.getElementById("sub-pets");
+      pets.innerHTML = "";
+      if (LVL === 1) {
+        const e = ANIMALS[rand(ANIMALS.length)];
+        pets.innerHTML = `<span class="pets-group">` +
+          Array.from({ length: a }, (_, i) =>
+            `<span${i < a - b ? "" : ' class="gone"'}>${e}</span>`).join(" ") + `</span>`;
+      }
+      document.getElementById("sub-q").innerHTML = `${a} − ${b} = <span class="q">?</span>`;
+      ask({
+        box: "sub-choices", fb: "sub-feedback", score: subScore,
+        options: makeChoices(a - b, spreadFor(Math.max(a - b, 4))), answer: a - b,
+        say: `Yes! ${a} take away ${b} leaves ${a - b}!`, next: newSubRound
+      });
+    }
+
+    /* ---------- number bonds ---------- */
+    const bondsScore = scoreOf("bonds-score");
+    function newBondsRound() {
+      const target = [10, 20, 100, 1000][LVL - 1];
+      const unit = [1, 1, 5, 50][LVL - 1];
+      const steps = target / unit;
+      const a = unit * (1 + rand(steps - 1));
+      const ans = target - a;
+      document.getElementById("bonds-q").innerHTML =
+        `${a} + <span class="q">?</span> = ${target}`;
+      const bar = document.getElementById("bond-bar");
+      bar.innerHTML = `<div class="p1" style="flex:${a}"></div><div class="p2" style="flex:${ans}"></div>`;
+      ask({
+        box: "bonds-choices", fb: "bonds-feedback", score: bondsScore,
+        options: shuffle([ans, Math.max(0, ans - unit), Math.min(target, ans + unit)]
+          .filter((v, i, arr) => arr.indexOf(v) === i)
+          .concat([Math.abs(ans - 2 * unit)])
+          .filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 3)),
+        answer: ans,
+        say: `Yes! ${a} and ${ans} make ${target}!`, next: newBondsRound
+      });
+      speak(`${a} and how many more make ${target}?`);
+    }
+
+    /* ---------- column sums ---------- */
+    const colScore = scoreOf("col-score");
+    function newColRound() {
+      const r = RANGES[Math.max(1, LVL - 1)];        // one level gentler
+      let a = pick(r), b = pick(r);
+      const plus = rand(2) === 0;
+      if (!plus && b > a) [a, b] = [b, a];
+      const ans = plus ? a + b : a - b;
+      const w = Math.max(String(a).length, String(b).length, String(ans).length) + 2;
+      const pad = s => String(s).padStart(w, " ");
+      document.getElementById("col-q").innerHTML =
+        `${pad(a)}\n${plus ? "+" : "−"}${pad(b).slice(1)}\n<span class="rule">${pad("?")}</span>`;
+      ask({
+        box: "col-choices", fb: "col-feedback", score: colScore,
+        options: makeChoices(ans, Math.max(3, spreadFor(ans))), answer: ans,
+        say: `Yes! The answer is ${ans}!`, next: newColRound
+      });
+    }
+
+    function restartAll() {
+      newAddRound(); newSubRound(); newBondsRound(); newColRound();
+      speechSynthesis.cancel();
+    }
+    restartAll();
+  </script>
+</body>
+</html>

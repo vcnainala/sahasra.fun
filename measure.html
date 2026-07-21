@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Measure — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    /* compare lengths */
+    .bars { display: flex; flex-direction: column; gap: 16px; align-items: center; margin: 28px 0 6px; }
+
+    .lenbar {
+      height: 40px;
+      border: none;
+      border-radius: 12px;
+      background: var(--c, var(--blue));
+      cursor: pointer;
+      transition: transform 0.2s var(--ease), box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 12px;
+      color: #fff;
+      font-family: var(--font);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .lenbar:hover { transform: scale(1.02); }
+    .lenbar.right { box-shadow: 0 0 0 4px var(--green); }
+    .lenbar.wrong { animation: gshake 0.35s; }
+
+    .weigh { display: flex; gap: 20px; justify-content: center; margin: 28px 0 6px; }
+
+    .weigh button {
+      font-family: var(--font);
+      font-size: 3.2rem;
+      border: none;
+      background: var(--fill);
+      border-radius: 24px;
+      padding: 22px 30px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .weigh button:hover { background: var(--fill-2); }
+    .weigh button.right { background: var(--green); }
+    .weigh button.wrong { animation: gshake 0.35s; background: color-mix(in srgb, var(--red) 18%, var(--fill)); }
+
+    /* clock */
+    .clock {
+      position: relative;
+      width: clamp(160px, 36vw, 210px);
+      aspect-ratio: 1;
+      border: 7px solid var(--ink);
+      border-radius: 50%;
+      margin: 26px auto 8px;
+      background: var(--surface);
+    }
+
+    .clock .tick {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 10px;
+      background: var(--ink-3);
+      border-radius: 2px;
+      transform-origin: 50% 0;
+    }
+
+    .clock .num {
+      position: absolute;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transform: translate(-50%, -50%);
+    }
+
+    .hand {
+      position: absolute;
+      left: 50%;
+      bottom: 50%;
+      transform-origin: 50% 100%;
+      border-radius: 6px;
+      background: var(--ink);
+    }
+
+    .hand.hour { width: 8px; height: 26%; margin-left: -4px; }
+    .hand.minute { width: 5px; height: 38%; margin-left: -2.5px; background: var(--blue); }
+
+    .clock .pin {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--ink);
+      transform: translate(-50%, -50%);
+    }
+
+    /* coins */
+    .coins { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 28px 0 8px; min-height: 70px; }
+
+    .coin {
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-family: var(--font);
+      font-weight: 700;
+      color: rgba(0, 0, 0, 0.65);
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    }
+
+    /* area grid */
+    .agrid { display: grid; gap: 4px; width: fit-content; margin: 26px auto 8px; }
+    .agrid span { width: clamp(26px, 6vw, 40px); aspect-ratio: 1; background: var(--blue); border-radius: 6px; opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Measure.</h1>
+      <p class="lede">Longer, shorter, heavier, lighter — plus clocks, coins, days and months.</p>
+    </header>
+
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="cmp">Compare</button>
+      <button data-tab="cal">Days &amp; Months</button>
+      <button data-tab="clock">Clock</button>
+      <button data-tab="money">Money</button>
+      <button data-tab="area">Area</button>
+    </div>
+
+    <main>
+      <section class="gpanel active" id="panel-cmp">
+        <div class="gtop"><h2 id="cmp-title">Compare!</h2><span class="pill" id="cmp-score">★ 0</span></div>
+        <div id="cmp-stage"></div>
+        <div class="choices" id="cmp-choices"></div>
+        <div class="feedback" id="cmp-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-cal">
+        <div class="gtop"><h2>Days and months</h2><span class="pill" id="cal-score">★ 0</span></div>
+        <div class="bigq" id="cal-q" style="font-size:clamp(1.3rem,4vw,1.9rem)"></div>
+        <div class="choices" id="cal-choices"></div>
+        <div class="feedback" id="cal-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-clock">
+        <div class="gtop"><h2>What time is it?</h2><span class="pill" id="clock-score">★ 0</span></div>
+        <div class="clock" id="clock"></div>
+        <div class="choices" id="clock-choices"></div>
+        <div class="feedback" id="clock-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-money">
+        <div class="gtop"><h2 id="money-title">Money time</h2><span class="pill" id="money-score">★ 0</span></div>
+        <div class="coins" id="coins"></div>
+        <div class="bigq" id="money-q" style="font-size:clamp(1.3rem,4vw,1.9rem);margin:10px 0 20px"></div>
+        <div class="choices" id="money-choices"></div>
+        <div class="feedback" id="money-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-area">
+        <div class="gtop"><h2 id="area-title">Count the squares</h2><span class="pill" id="area-score">★ 0</span></div>
+        <div class="agrid" id="agrid"></div>
+        <div class="bigq" id="area-q" style="font-size:clamp(1.3rem,4vw,1.9rem);margin:12px 0 20px"></div>
+        <div class="choices" id="area-choices"></div>
+        <div class="feedback" id="area-feedback"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+
+    function speak(t) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    let LVL = 1;
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    function ask(cfg) {
+      const box = document.getElementById(cfg.box);
+      const fb = document.getElementById(cfg.fb);
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      cfg.options.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.innerHTML = cfg.label ? cfg.label(o) : o;
+        b.addEventListener("click", () => {
+          if (cfg.isRight(o)) {
+            b.classList.add("right");
+            cfg.score.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(cfg.say(o));
+            setTimeout(cfg.next, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    const COLORS = ["#0071e3", "#34c759", "#ff9500", "#af52de", "#ff2d55"];
+
+    /* ---------- compare ---------- */
+    const cmpScore = scoreOf("cmp-score");
+    const HEAVY_PAIRS = [
+      ["🐘", "🐭"], ["🚗", "🚲"], ["🍉", "🍓"], ["🐋", "🐟"], ["🪨", "🎈"], ["🛋️", "🧸"]
+    ];
+    function newCmpRound() {
+      const stage = document.getElementById("cmp-stage");
+      const fb = document.getElementById("cmp-feedback");
+      const choicesBox = document.getElementById("cmp-choices");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      choicesBox.innerHTML = "";
+      stage.innerHTML = "";
+
+      const mode = rand(2);
+      if (mode === 0) {
+        /* lengths */
+        let l1 = 3 + rand(9), l2 = 3 + rand(9);
+        while (l2 === l1) l2 = 3 + rand(9);
+        const wantLonger = rand(2) === 0;
+        document.getElementById("cmp-title").textContent =
+          wantLonger ? "Tap the LONGER one!" : "Tap the SHORTER one!";
+        const showCm = LVL >= 3;
+        const wrap = document.createElement("div");
+        wrap.className = "bars";
+        [l1, l2].forEach((len, i) => {
+          const bar = document.createElement("button");
+          bar.className = "lenbar";
+          bar.style.width = `min(${len * 34}px, ${len * 7}vw)`;
+          bar.style.setProperty("--c", COLORS[i]);
+          bar.textContent = showCm ? len + " cm" : "";
+          const isAnswer = wantLonger ? len === Math.max(l1, l2) : len === Math.min(l1, l2);
+          bar.addEventListener("click", () => {
+            if (isAnswer) {
+              bar.classList.add("right");
+              cmpScore.add();
+              fb.textContent = PRAISE[rand(PRAISE.length)];
+              fb.classList.add("good");
+              speak(showCm
+                ? `Yes! ${Math.max(l1, l2)} centimetres is ${Math.max(l1, l2) - Math.min(l1, l2)} centimetres ${wantLonger ? "longer" : "longer — so the short one wins"}!`
+                : `Yes! That one is ${wantLonger ? "longer" : "shorter"}!`);
+              setTimeout(newCmpRound, 2400);
+            } else {
+              bar.classList.add("wrong");
+              fb.textContent = OOPS[rand(OOPS.length)];
+              setTimeout(() => bar.classList.remove("wrong"), 450);
+            }
+          });
+          wrap.appendChild(bar);
+        });
+        stage.appendChild(wrap);
+        speak(wantLonger ? "Tap the longer one!" : "Tap the shorter one!");
+      } else {
+        /* weight */
+        const pair = HEAVY_PAIRS[rand(HEAVY_PAIRS.length)];
+        const wantHeavier = rand(2) === 0;
+        document.getElementById("cmp-title").textContent =
+          wantHeavier ? "Tap the HEAVIER one!" : "Tap the LIGHTER one!";
+        const wrap = document.createElement("div");
+        wrap.className = "weigh";
+        shuffle([0, 1]).forEach(idx => {
+          const b = document.createElement("button");
+          b.textContent = pair[idx];
+          const isAnswer = wantHeavier ? idx === 0 : idx === 1;
+          b.addEventListener("click", () => {
+            if (isAnswer) {
+              b.classList.add("right");
+              cmpScore.add();
+              fb.textContent = PRAISE[rand(PRAISE.length)];
+              fb.classList.add("good");
+              speak(`Yes! That one is ${wantHeavier ? "heavier" : "lighter"}!`);
+              setTimeout(newCmpRound, 2400);
+            } else {
+              b.classList.add("wrong");
+              fb.textContent = OOPS[rand(OOPS.length)];
+              setTimeout(() => b.classList.remove("wrong"), 450);
+            }
+          });
+          wrap.appendChild(b);
+        });
+        stage.appendChild(wrap);
+        speak(wantHeavier ? "Which one is heavier? Tap it!" : "Which one is lighter? Tap it!");
+      }
+    }
+
+    /* ---------- days & months ---------- */
+    const calScore = scoreOf("cal-score");
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    function newCalRound() {
+      const useMonths = LVL >= 2 && rand(2) === 0;
+      const list = useMonths ? MONTHS : DAYS;
+      const i = rand(list.length);
+      const after = rand(2) === 0;
+      const ans = list[(i + (after ? 1 : list.length - 1)) % list.length];
+      const q = `What comes ${after ? "after" : "before"} ${list[i]}?`;
+      document.getElementById("cal-q").textContent = q;
+      const opts = new Set([ans]);
+      while (opts.size < 3) opts.add(list[rand(list.length)]);
+      ask({
+        box: "cal-choices", fb: "cal-feedback", score: calScore,
+        options: shuffle([...opts]),
+        label: o => `<span style="font-size:1.05rem">${o}</span>`,
+        isRight: o => o === ans,
+        say: () => `Yes! ${ans} comes ${after ? "after" : "before"} ${list[i]}!`,
+        next: newCalRound
+      });
+      speak(q);
+    }
+
+    /* ---------- clock ---------- */
+    const clockScore = scoreOf("clock-score");
+    function buildClockFace() {
+      const c = document.getElementById("clock");
+      c.innerHTML = '<div class="hand hour" id="hh"></div><div class="hand minute" id="mh"></div><div class="pin"></div>';
+      for (let i = 0; i < 12; i++) {
+        const ang = i * 30;
+        const t = document.createElement("div");
+        t.className = "tick";
+        t.style.transform = `rotate(${ang}deg) translate(-50%, calc(-1 * (50cqw)))`;
+        c.appendChild(t);
+      }
+      for (let i = 1; i <= 12; i++) {
+        const ang = (i * 30 - 90) * Math.PI / 180;
+        const n = document.createElement("div");
+        n.className = "num";
+        n.textContent = i;
+        n.style.left = (50 + 40 * Math.cos(ang)) + "%";
+        n.style.top = (50 + 40 * Math.sin(ang)) + "%";
+        c.appendChild(n);
+      }
+    }
+    function timeLabel(h, m) {
+      if (m === 0) return `${h} o'clock`;
+      if (m === 30) return `half past ${h}`;
+      if (m === 15) return `quarter past ${h}`;
+      if (m === 45) return `quarter to ${h % 12 + 1}`;
+      return `${h}:${String(m).padStart(2, "0")}`;
+    }
+    function newClockRound() {
+      const minutesPool = [[0, 30], [0, 15, 30, 45], [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]][LVL - 1];
+      const h = 1 + rand(12);
+      const m = minutesPool[rand(minutesPool.length)];
+      document.getElementById("mh").style.transform = `rotate(${m * 6}deg)`;
+      document.getElementById("hh").style.transform = `rotate(${(h % 12) * 30 + m * 0.5}deg)`;
+      const ans = timeLabel(h, m);
+      const opts = new Set([ans]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 60) {
+        const ah = 1 + rand(12);
+        const am = minutesPool[rand(minutesPool.length)];
+        opts.add(timeLabel(ah, am));
+      }
+      ask({
+        box: "clock-choices", fb: "clock-feedback", score: clockScore,
+        options: shuffle([...opts]),
+        label: o => `<span style="font-size:1.05rem">${o}</span>`,
+        isRight: o => o === ans,
+        say: () => `Yes! The clock shows ${ans}!`,
+        next: newClockRound
+      });
+      speak("What time does the clock show?");
+    }
+
+    /* ---------- money ---------- */
+    const moneyScore = scoreOf("money-score");
+    const COINS = [
+      { v: 1, l: "1p", c: "#c77b4a", s: 46 },
+      { v: 2, l: "2p", c: "#c77b4a", s: 56 },
+      { v: 5, l: "5p", c: "#cfd2d6", s: 44 },
+      { v: 10, l: "10p", c: "#cfd2d6", s: 54 },
+      { v: 20, l: "20p", c: "#cfd2d6", s: 50 },
+      { v: 50, l: "50p", c: "#cfd2d6", s: 60 },
+      { v: 100, l: "£1", c: "#e3c05f", s: 52 },
+      { v: 200, l: "£2", c: "#e3c05f", s: 62 }
+    ];
+    function coinHTML(coin) {
+      return `<div class="coin" style="width:${coin.s}px;height:${coin.s}px;background:radial-gradient(circle at 32% 28%, color-mix(in srgb, ${coin.c} 60%, #fff), ${coin.c});font-size:${coin.s / 3.4}px">${coin.l}</div>`;
+    }
+    function money(n) { return n < 100 ? n + "p" : "£" + (n / 100).toFixed(2).replace(/\.00$/, ""); }
+    function newMoneyRound() {
+      const coinsBox = document.getElementById("coins");
+      const title = document.getElementById("money-title");
+      let ans, qHTML, sayQ, sayA, distract;
+      if (LVL === 1) {
+        const coin = COINS[rand(6)];
+        coinsBox.innerHTML = coinHTML(coin);
+        title.textContent = "How much is this coin worth?";
+        qHTML = "";
+        ans = coin.v;
+        sayQ = "How much is this coin worth?";
+        sayA = `Yes! That coin is worth ${money(coin.v)}!`;
+        distract = () => COINS[rand(6)].v;
+      } else if (LVL === 2) {
+        const picks = Array.from({ length: 2 + rand(2) }, () => COINS[rand(6)]);
+        coinsBox.innerHTML = picks.map(coinHTML).join("");
+        title.textContent = "How much altogether?";
+        qHTML = "";
+        ans = picks.reduce((s, c) => s + c.v, 0);
+        sayQ = "How much money is that altogether?";
+        sayA = `Yes! Altogether that makes ${money(ans)}!`;
+        distract = () => Math.max(1, ans + (rand(2) ? 1 : -1) * [1, 2, 5, 10][rand(4)]);
+      } else if (LVL === 3) {
+        const price = 5 * (1 + rand(19));
+        coinsBox.innerHTML = coinHTML(COINS[6]);
+        title.textContent = "What change do you get?";
+        qHTML = `You buy a snack for <b>${money(price)}</b> and pay with £1.`;
+        ans = 100 - price;
+        sayQ = `The snack costs ${money(price)}. You pay with one pound. How much change do you get?`;
+        sayA = `Yes! Your change is ${money(ans)}!`;
+        distract = () => Math.max(5, ans + (rand(2) ? 5 : -5) * (1 + rand(2)));
+      } else {
+        const a = 50 + 5 * rand(31), b = 5 * (1 + rand(19));
+        coinsBox.innerHTML = "";
+        title.textContent = "Add the money";
+        qHTML = `<b>${money(a)}</b> + <b>${money(b)}</b> = ?`;
+        ans = a + b;
+        sayQ = `What is ${money(a)} plus ${money(b)}?`;
+        sayA = `Yes! That makes ${money(ans)}!`;
+        distract = () => Math.max(5, ans + (rand(2) ? 5 : -5) * (1 + rand(3)));
+      }
+      document.getElementById("money-q").innerHTML = qHTML;
+      const opts = new Set([ans]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 80) {
+        const d = distract();
+        if (d !== ans && d > 0) opts.add(d);
+      }
+      ask({
+        box: "money-choices", fb: "money-feedback", score: moneyScore,
+        options: shuffle([...opts]),
+        label: o => money(o),
+        isRight: o => o === ans,
+        say: () => sayA,
+        next: newMoneyRound
+      });
+      speak(sayQ);
+    }
+
+    /* ---------- area & perimeter ---------- */
+    const areaScore = scoreOf("area-score");
+    function newAreaRound() {
+      const w = 2 + rand(5), h = 2 + rand(3);
+      const g = document.getElementById("agrid");
+      g.style.gridTemplateColumns = `repeat(${w}, auto)`;
+      g.innerHTML = Array(w * h).fill("<span></span>").join("");
+      const wantPerimeter = LVL >= 4 && rand(2) === 0;
+      const ans = wantPerimeter ? 2 * (w + h) : w * h;
+      document.getElementById("area-title").textContent = wantPerimeter ? "Walk around the edge" : "Count the squares";
+      document.getElementById("area-q").textContent = wantPerimeter
+        ? `The rectangle is ${w} long and ${h} tall. What is its perimeter?`
+        : `What is the area of this rectangle?`;
+      const opts = new Set([ans]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 60) {
+        const d = ans + (rand(2) ? 1 : -1) * (1 + rand(3));
+        if (d > 0 && d !== ans) opts.add(d);
+      }
+      ask({
+        box: "area-choices", fb: "area-feedback", score: areaScore,
+        options: shuffle([...opts]),
+        label: o => o + (wantPerimeter ? "" : " squares"),
+        isRight: o => o === ans,
+        say: () => wantPerimeter
+          ? `Yes! ${w} plus ${h} plus ${w} plus ${h} makes ${ans} all the way around!`
+          : `Yes! ${w} across and ${h} up makes ${ans} squares!`,
+        next: newAreaRound
+      });
+      speak(wantPerimeter
+        ? `How far is it all the way around the rectangle?`
+        : `How many squares make this rectangle? That is its area!`);
+    }
+
+    function restartAll() {
+      newCmpRound(); newCalRound(); buildClockFace(); newClockRound(); newMoneyRound(); newAreaRound();
+      speechSynthesis.cancel();
+    }
+    restartAll();
+  </script>
+</body>
+</html>

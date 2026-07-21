@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fractions — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    .shape-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 26px;
+      margin: 28px 0 10px;
+      min-height: 160px;
+      flex-wrap: wrap;
+    }
+
+    .pie {
+      width: clamp(120px, 24vw, 160px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+    }
+
+    .fbar {
+      display: flex;
+      width: min(340px, 78vw);
+      height: 56px;
+      border-radius: 14px;
+      overflow: hidden;
+      gap: 3px;
+      background: transparent;
+    }
+
+    .fbar div { flex: 1; background: var(--fill); }
+    .fbar div.on { background: var(--blue); }
+
+    .fr-cap {
+      font-size: clamp(1.4rem, 4vw, 1.9rem);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      min-height: 1.5em;
+    }
+
+    .fr-cap .fr b { font-size: 1.1em; }
+
+    .plusrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+      font-weight: 600;
+      margin: 28px 0 8px;
+    }
+
+    .plusrow .q { color: var(--blue); }
+
+    .share-viz {
+      font-size: clamp(1.5rem, 4.5vw, 2rem);
+      letter-spacing: 0.12em;
+      line-height: 1.6;
+      margin: 24px auto 4px;
+      max-width: 22em;
+      min-height: 1.5em;
+    }
+
+    .share-viz .dim { opacity: 0.25; filter: grayscale(1); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Fractions.</h1>
+      <p class="lede">Halves, quarters and friends — fair shares of shapes and treats.</p>
+    </header>
+
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="learn">Learn</button>
+      <button data-tab="spot">Spot It</button>
+      <button data-tab="share">Share It</button>
+      <button data-tab="sums">Fraction Sums</button>
+    </div>
+
+    <main>
+      <section class="gpanel active" id="panel-learn">
+        <div class="gtop"><h2>Tap next to meet each fraction</h2></div>
+        <div class="shape-slot" id="learn-shape"></div>
+        <div class="fr-cap" id="learn-cap"></div>
+        <div class="choices">
+          <button class="choice" id="learn-hear">🔊</button>
+          <button class="choice" id="learn-next">Next →</button>
+        </div>
+      </section>
+
+      <section class="gpanel" id="panel-spot">
+        <div class="gtop"><h2>How much is shaded?</h2><span class="pill" id="spot-score">★ 0</span></div>
+        <div class="shape-slot" id="spot-shape"></div>
+        <div class="choices" id="spot-choices"></div>
+        <div class="feedback" id="spot-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-share">
+        <div class="gtop"><h2>Take your share!</h2><span class="pill" id="share-score">★ 0</span></div>
+        <div class="plusrow" id="share-q"></div>
+        <div class="share-viz" id="share-viz"></div>
+        <div class="choices" id="share-choices"></div>
+        <div class="feedback" id="share-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-sums">
+        <div class="gtop"><h2 id="sums-title">Add the fractions</h2><span class="pill" id="sums-score">★ 0</span></div>
+        <div class="plusrow" id="sums-q"></div>
+        <div class="shape-slot" id="sums-shape"></div>
+        <div class="choices" id="sums-choices"></div>
+        <div class="feedback" id="sums-feedback"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TREATS = ["🍓", "🍪", "🧁", "🍬", "🍎", "🥕"];
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+
+    function speak(t) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    let LVL = 1;
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    function ask(cfg) {
+      const box = document.getElementById(cfg.box);
+      const fb = document.getElementById(cfg.fb);
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      cfg.options.forEach((o, i) => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.innerHTML = cfg.label(o);
+        b.addEventListener("click", () => {
+          if (cfg.isRight(o)) {
+            b.classList.add("right");
+            cfg.score.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(cfg.say);
+            setTimeout(cfg.next, 2600);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    /* fraction rendering */
+    function frHTML(a, b) { return `<span class="fr"><b>${a}</b><i></i><b>${b}</b></span>`; }
+
+    function fracName(a, b) {
+      const parts = { 2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 8: "eighth", 10: "tenth" };
+      const p = parts[b] || `${b}th`;
+      const plural = a === 1 ? p : (p === "half" ? "halves" : p + "s");
+      const words = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+      return `${words[a] || a} ${plural}`;
+    }
+
+    function pieHTML(n, k) {
+      const seg = 100 / n, g = n > 1 ? 1.4 : 0;
+      const stops = [];
+      for (let i = 0; i < n; i++) {
+        const c = i < k ? "var(--blue)" : "var(--fill)";
+        stops.push(`var(--surface) ${i * seg}% ${i * seg + g / 2}%`);
+        stops.push(`${c} ${i * seg + g / 2}% ${(i + 1) * seg - g / 2}%`);
+        stops.push(`var(--surface) ${(i + 1) * seg - g / 2}% ${(i + 1) * seg}%`);
+      }
+      return `<div class="pie" style="background:conic-gradient(${stops.join(",")})"></div>`;
+    }
+
+    function barHTML(n, k) {
+      return `<div class="fbar">` +
+        Array.from({ length: n }, (_, i) => `<div${i < k ? ' class="on"' : ""}></div>`).join("") +
+        `</div>`;
+    }
+
+    function shapeHTML(n, k) { return (n <= 6 && rand(2) === 0) ? pieHTML(n, k) : barHTML(n, k); }
+
+    /* level fraction pools: [numerator, denominator] */
+    const POOLS = [
+      [[1, 2], [1, 4]],
+      [[1, 2], [1, 4], [1, 3], [2, 3], [2, 4], [3, 4]],
+      [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [1, 6], [5, 6], [3, 8], [5, 8]],
+      [[1, 2], [2, 4], [3, 4], [2, 3], [3, 6], [1, 5], [2, 5], [7, 10], [3, 10], [9, 10]]
+    ];
+    function poolFrac() { const p = POOLS[LVL - 1]; return p[rand(p.length)]; }
+
+    /* ---------- learn ---------- */
+    let learnIdx = 0;
+    function showLearn() {
+      const p = POOLS[Math.min(LVL, 2) - 1];
+      const [a, b] = p[learnIdx % p.length];
+      document.getElementById("learn-shape").innerHTML = shapeHTML(b, a);
+      document.getElementById("learn-cap").innerHTML =
+        `${frHTML(a, b)} &nbsp;— ${fracName(a, b)}`;
+      speak(`${fracName(a, b)}. That means ${a} of ${b} equal parts.`);
+    }
+    document.getElementById("learn-next").addEventListener("click", () => { learnIdx++; showLearn(); });
+    document.getElementById("learn-hear").addEventListener("click", () => {
+      const p = POOLS[Math.min(LVL, 2) - 1];
+      const [a, b] = p[learnIdx % p.length];
+      speak(`${fracName(a, b)}. That means ${a} of ${b} equal parts.`);
+    });
+
+    /* ---------- spot it ---------- */
+    const spotScore = scoreOf("spot-score");
+    function newSpotRound() {
+      const [a, b] = poolFrac();
+      document.getElementById("spot-shape").innerHTML = shapeHTML(b, a);
+      const opts = new Set([`${a}/${b}`]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 60) {
+        const [x, y] = poolFrac();
+        opts.add(`${x}/${y}`);
+      }
+      ask({
+        box: "spot-choices", fb: "spot-feedback", score: spotScore,
+        options: shuffle([...opts]),
+        label: o => frHTML(...o.split("/")),
+        isRight: o => o === `${a}/${b}`,
+        say: `Yes! ${fracName(a, b)} is shaded!`,
+        next: newSpotRound
+      });
+      speak("How much of the shape is shaded?");
+    }
+
+    /* ---------- share it ---------- */
+    const shareScore = scoreOf("share-score");
+    function newShareRound() {
+      const dens = [[2, 4], [2, 3, 4], [2, 3, 4, 5, 6], [2, 3, 4, 5, 6, 10]][LVL - 1];
+      const d = dens[rand(dens.length)];
+      const a = LVL >= 2 && rand(2) ? Math.max(1, d - 1) : 1;   // non-unit at L2+
+      const amount = d * (1 + rand(Math.max(1, Math.floor(12 / d))));
+      const ans = amount / d * a;
+      const e = TREATS[rand(TREATS.length)];
+      document.getElementById("share-q").innerHTML =
+        `${frHTML(a, d)} of ${amount} = <span class="q">?</span>`;
+      document.getElementById("share-viz").innerHTML =
+        Array.from({ length: amount }, (_, i) => `<span${i < ans ? "" : ' class="dim"'}>${e}</span>`).join(" ");
+      const opts = new Set([ans]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 60) {
+        const alt = ans + (rand(5) - 2);
+        if (alt > 0 && alt !== ans) opts.add(alt);
+      }
+      ask({
+        box: "share-choices", fb: "share-feedback", score: shareScore,
+        options: shuffle([...opts]), label: o => o, isRight: o => o === ans,
+        say: `Yes! ${fracName(a, d)} of ${amount} is ${ans}!`,
+        next: newShareRound
+      });
+      speak(`What is ${fracName(a, d)} of ${amount}?`);
+    }
+
+    /* ---------- fraction sums ---------- */
+    const sumsScore = scoreOf("sums-score");
+    function newSumsRound() {
+      const title = document.getElementById("sums-title");
+      const shape = document.getElementById("sums-shape");
+
+      if (LVL === 4 && rand(2) === 0) {
+        /* equivalents & decimals */
+        if (rand(2) === 0) {
+          const pairs = [[[1, 2], [2, 4]], [[1, 2], [3, 6]], [[1, 2], [5, 10]], [[1, 4], [2, 8]], [[3, 4], [6, 8]], [[1, 5], [2, 10]]];
+          const [x, y] = pairs[rand(pairs.length)];
+          title.textContent = "Which fraction is the same?";
+          document.getElementById("sums-q").innerHTML = `${frHTML(...x)} = <span class="q">?</span>`;
+          shape.innerHTML = barHTML(x[1], x[0]) + barHTML(y[1], y[0]);
+          const wrongs = [[y[0], y[1] + 1], [Math.min(y[0] + 1, y[1]), y[1]]];
+          ask({
+            box: "sums-choices", fb: "sums-feedback", score: sumsScore,
+            options: shuffle([y, ...wrongs]),
+            label: o => frHTML(o[0], o[1]),
+            isRight: o => o === y,
+            say: `Yes! ${fracName(...x)} is the same as ${fracName(...y)}!`,
+            next: newSumsRound
+          });
+          speak(`Which fraction is the same as ${fracName(...x)}?`);
+        } else {
+          const k = 1 + rand(9);
+          title.textContent = "Fractions as decimals";
+          document.getElementById("sums-q").innerHTML = `${frHTML(k, 10)} = <span class="q">?</span>`;
+          shape.innerHTML = barHTML(10, k);
+          const wrong1 = "0." + ((k % 9) + 1 === k ? k + 1 > 9 ? 1 : k + 1 : (k % 9) + 1);
+          ask({
+            box: "sums-choices", fb: "sums-feedback", score: sumsScore,
+            options: shuffle(["0." + k, wrong1, k + ".0"]),
+            label: o => o,
+            isRight: o => o === "0." + k,
+            say: `Yes! ${fracName(k, 10)} is zero point ${k}!`,
+            next: newSumsRound
+          });
+          speak(`How do we write ${fracName(k, 10)} as a decimal?`);
+        }
+        return;
+      }
+
+      const d = [4, 4, 3 + rand(6), 3 + rand(6)][LVL - 1];
+      const plus = LVL <= 2 ? true : rand(2) === 0;
+      let a, b, ans;
+      if (plus) {
+        a = 1 + rand(d - 2);
+        b = 1 + rand(d - a - 1 < 1 ? 1 : d - a - 1);
+        if (a + b >= d) b = Math.max(1, d - a - 1);
+        ans = a + b;
+      } else {
+        a = 2 + rand(d - 2);
+        b = 1 + rand(a - 1);
+        ans = a - b;
+      }
+      title.textContent = plus ? "Add the fractions" : "Take away the fraction";
+      document.getElementById("sums-q").innerHTML =
+        `${frHTML(a, d)} ${plus ? "+" : "−"} ${frHTML(b, d)} = <span class="q">?</span>`;
+      shape.innerHTML = barHTML(d, ans);
+      const opts = new Set([ans]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 60) {
+        const alt = ans + (rand(3) - 1) || ans + 1;
+        if (alt >= 1 && alt <= d && alt !== ans) opts.add(alt);
+        else opts.add(Math.min(d, ans + 1 + rand(2)));
+      }
+      ask({
+        box: "sums-choices", fb: "sums-feedback", score: sumsScore,
+        options: shuffle([...opts]),
+        label: o => frHTML(o, d),
+        isRight: o => o === ans,
+        say: `Yes! It makes ${fracName(ans, d)}!`,
+        next: newSumsRound
+      });
+      speak(plus
+        ? `What is ${fracName(a, d)} plus ${fracName(b, d)}?`
+        : `What is ${fracName(a, d)} take away ${fracName(b, d)}?`);
+    }
+
+    function restartAll() {
+      learnIdx = 0;
+      showLearn();
+      newSpotRound(); newShareRound(); newSumsRound();
+      speechSynthesis.cancel();
+    }
+    restartAll();
+  </script>
+</body>
+</html>

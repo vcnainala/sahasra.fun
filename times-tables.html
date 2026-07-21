@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Times Tables — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    .table-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 4px 0 18px; }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .fact {
+      font-family: var(--font);
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      border: none;
+      border-radius: 14px;
+      background: var(--fill);
+      color: var(--ink);
+      padding: 12px 8px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .fact:hover { background: var(--fill-2); }
+    .fact:active { transform: scale(0.95); }
+    .fact.lit { background: var(--blue); color: #fff; }
+
+    .dots {
+      display: grid;
+      gap: 8px;
+      justify-content: center;
+      margin: 24px auto 6px;
+      width: fit-content;
+    }
+
+    .dots span {
+      width: clamp(16px, 3vw, 24px);
+      height: clamp(16px, 3vw, 24px);
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .dots-cap { font-size: 0.95rem; color: var(--ink-2); margin-bottom: 6px; }
+
+    .share-viz {
+      font-size: clamp(1.5rem, 4.5vw, 2rem);
+      letter-spacing: 0.12em;
+      line-height: 1.6;
+      margin: 24px auto 4px;
+      max-width: 22em;
+      min-height: 1.5em;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Times Tables.</h1>
+      <p class="lede">Learn a table, count the arrays, share things out — and quiz yourself to the top.</p>
+    </header>
+
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="learn">Learn a Table</button>
+      <button data-tab="quiz">Quiz</button>
+      <button data-tab="arrays">Arrays</button>
+      <button data-tab="share">Sharing Out</button>
+    </div>
+
+    <main>
+      <section class="gpanel active" id="panel-learn">
+        <div class="gtop"><h2>Pick a table, tap a fact to hear it</h2></div>
+        <div class="table-chips" id="table-chips"></div>
+        <div class="dots" id="learn-dots"></div>
+        <div class="dots-cap" id="learn-cap"></div>
+        <div class="facts" id="facts"></div>
+      </section>
+
+      <section class="gpanel" id="panel-quiz">
+        <div class="gtop"><h2>Quick — what does it make?</h2><span class="pill" id="quiz-score">★ 0</span></div>
+        <div class="bigq" id="quiz-q"></div>
+        <div class="choices" id="quiz-choices"></div>
+        <div class="feedback" id="quiz-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-arrays">
+        <div class="gtop"><h2>Count the array</h2><span class="pill" id="arrays-score">★ 0</span></div>
+        <div class="dots" id="array-dots"></div>
+        <div class="dots-cap" id="array-cap"></div>
+        <div class="choices" id="arrays-choices"></div>
+        <div class="feedback" id="arrays-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-share">
+        <div class="gtop"><h2>Share them out fairly</h2><span class="pill" id="share-score">★ 0</span></div>
+        <div class="share-viz" id="share-viz"></div>
+        <div class="bigq" id="share-q"></div>
+        <div class="choices" id="share-choices"></div>
+        <div class="feedback" id="share-feedback"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TREATS = ["🍓", "🍪", "🍎", "🧁", "🍬", "🥕"];
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+
+    function speak(t) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    let LVL = 1;
+    const POOLS = [[2, 5, 10], [2, 5, 10], [2, 3, 4, 5, 8, 10], [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]];
+    function pool() { return POOLS[LVL - 1]; }
+
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    function ask(cfg) {
+      const box = document.getElementById(cfg.box);
+      const fb = document.getElementById(cfg.fb);
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      cfg.options.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.textContent = o;
+        b.addEventListener("click", () => {
+          if (o === cfg.answer) {
+            b.classList.add("right");
+            cfg.score.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(cfg.say);
+            setTimeout(cfg.next, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    function drawDots(elId, rows, cols) {
+      const box = document.getElementById(elId);
+      box.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+      box.innerHTML = Array(rows * cols).fill("<span></span>").join("");
+    }
+
+    function numChoices(ans, near) {
+      const s = new Set([ans]);
+      let guard = 0;
+      while (s.size < 3 && guard++ < 100) {
+        const alt = ans + near[rand(near.length)] * (rand(2) ? 1 : -1);
+        if (alt > 0 && alt !== ans) s.add(alt);
+      }
+      return shuffle([...s]);
+    }
+
+    /* ---------- learn a table ---------- */
+    let currentTable = 2;
+    function buildLearn() {
+      const chips = document.getElementById("table-chips");
+      chips.innerHTML = "";
+      if (!pool().includes(currentTable)) currentTable = pool()[0];
+      pool().forEach(t => {
+        const c = document.createElement("button");
+        c.className = "chip" + (t === currentTable ? " active" : "");
+        c.textContent = "×" + t;
+        c.addEventListener("click", () => { currentTable = t; buildLearn(); });
+        chips.appendChild(c);
+      });
+      const facts = document.getElementById("facts");
+      facts.innerHTML = "";
+      for (let k = 1; k <= 12; k++) {
+        const f = document.createElement("button");
+        f.className = "fact";
+        f.textContent = `${k} × ${currentTable} = ${k * currentTable}`;
+        f.addEventListener("click", () => {
+          document.querySelectorAll(".fact").forEach(x => x.classList.remove("lit"));
+          f.classList.add("lit");
+          const rows = Math.min(k, 12), cols = currentTable;
+          if (cols <= 12) {
+            drawDots("learn-dots", rows, cols);
+            document.getElementById("learn-cap").textContent =
+              `${rows} rows of ${cols}`;
+          }
+          speak(`${k} times ${currentTable} makes ${k * currentTable}!`);
+        });
+        facts.appendChild(f);
+      }
+      drawDots("learn-dots", 1, currentTable);
+      document.getElementById("learn-cap").textContent = `1 row of ${currentTable}`;
+    }
+
+    /* ---------- quiz ---------- */
+    const quizScore = scoreOf("quiz-score");
+    function newQuizRound() {
+      const t = pool()[rand(pool().length)];
+      const k = 1 + rand(12);
+      const ans = t * k;
+      document.getElementById("quiz-q").innerHTML = `${k} × ${t} = <span class="q">?</span>`;
+      ask({
+        box: "quiz-choices", fb: "quiz-feedback", score: quizScore,
+        options: numChoices(ans, [t, k, 1]), answer: ans,
+        say: `Yes! ${k} times ${t} makes ${ans}!`, next: newQuizRound
+      });
+    }
+
+    /* ---------- arrays ---------- */
+    const arraysScore = scoreOf("arrays-score");
+    function newArraysRound() {
+      const rows = 2 + rand(4);
+      const cols = 2 + rand(5);
+      drawDots("array-dots", rows, cols);
+      document.getElementById("array-cap").textContent = `${rows} rows of ${cols} — how many dots altogether?`;
+      ask({
+        box: "arrays-choices", fb: "arrays-feedback", score: arraysScore,
+        options: numChoices(rows * cols, [rows, cols, 1]), answer: rows * cols,
+        say: `Yes! ${rows} rows of ${cols} makes ${rows * cols}!`, next: newArraysRound
+      });
+      speak(`${rows} rows of ${cols}. How many dots altogether?`);
+    }
+
+    /* ---------- sharing out ---------- */
+    const shareScore = scoreOf("share-score");
+    function newShareRound() {
+      const smallPool = pool().filter(t => t <= 6);
+      const t = (smallPool.length ? smallPool : [2])[rand(Math.max(smallPool.length, 1))];
+      const maxK = Math.max(2, Math.floor(24 / t));
+      const k = 2 + rand(maxK - 1);
+      const n = t * k;
+      const e = TREATS[rand(TREATS.length)];
+      document.getElementById("share-viz").textContent = Array(n).fill(e).join(" ");
+      document.getElementById("share-q").innerHTML =
+        `${n} ÷ ${t} = <span class="q">?</span>`;
+      ask({
+        box: "share-choices", fb: "share-feedback", score: shareScore,
+        options: numChoices(k, [1, 2]), answer: k,
+        say: `Yes! ${n} shared between ${t} friends is ${k} each!`, next: newShareRound
+      });
+      speak(`${n} treats shared fairly between ${t} friends. How many does each friend get?`);
+    }
+
+    function restartAll() {
+      buildLearn(); newQuizRound(); newArraysRound(); newShareRound();
+      speechSynthesis.cancel();
+    }
+    restartAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shapes &amp; Space — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    /* drawn 2D shapes */
+    .shp { width: 74px; height: 74px; background: var(--c, var(--blue)); margin: 0 auto; }
+    .shp.circle { border-radius: 50%; }
+    .shp.oval { border-radius: 50%; width: 90px; height: 58px; }
+    .shp.semicircle { border-radius: 74px 74px 0 0; height: 37px; margin-top: 18px; }
+    .shp.square { border-radius: 8px; }
+    .shp.rectangle { width: 96px; height: 56px; border-radius: 8px; }
+    .shp.triangle { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+    .shp.right-triangle { clip-path: polygon(0 0, 0 100%, 100% 100%); }
+    .shp.isosceles { clip-path: polygon(50% 0, 20% 100%, 80% 100%); }
+    .shp.pentagon { clip-path: polygon(50% 0, 100% 38%, 81% 100%, 19% 100%, 0 38%); }
+    .shp.hexagon { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
+    .shp.octagon { clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+    .shp.star { clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+    .shp.rhombus { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+    .shp.emoji3d { background: none; font-size: 60px; line-height: 74px; text-align: center; }
+
+    /* lines and angles */
+    .lineviz { position: relative; width: 74px; height: 74px; margin: 0 auto; }
+    .lineviz i {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 62px;
+      height: 7px;
+      border-radius: 4px;
+      background: var(--c, var(--blue));
+      transform: translate(-50%, -50%) rotate(var(--r, 0deg));
+    }
+    .angviz { position: relative; width: 74px; height: 74px; margin: 0 auto; }
+    .angviz i {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      width: 58px;
+      height: 7px;
+      border-radius: 4px;
+      background: var(--c, var(--blue));
+      transform-origin: 3.5px 3.5px;
+    }
+    .angviz i.arm { transform: rotate(calc(-1 * var(--a, 90deg))); }
+
+    .learn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .shape-card {
+      font-family: var(--font);
+      border: none;
+      background: var(--fill);
+      border-radius: 20px;
+      padding: 22px 10px 16px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s var(--ease);
+    }
+
+    .shape-card:hover { background: var(--fill-2); }
+    .shape-card:active { transform: scale(0.96); }
+    .shape-card .nm { display: block; margin-top: 12px; font-size: 0.95rem; font-weight: 600; color: var(--ink); }
+
+    .shape-choice { padding: 22px 26px 18px; }
+
+    .turn-stage {
+      font-size: 4rem;
+      margin: 26px 0 4px;
+      display: inline-block;
+    }
+
+    /* coordinate grid */
+    .grid-wrap { display: inline-block; margin-top: 24px; }
+    .cgrid {
+      display: grid;
+      grid-template-columns: 28px repeat(5, 52px);
+      grid-auto-rows: 52px;
+      gap: 4px;
+      align-items: center;
+      justify-items: center;
+    }
+    .cgrid .lab { font-size: 0.85rem; font-weight: 600; color: var(--ink-3); }
+    .cgrid .cellg { width: 100%; height: 100%; background: var(--fill); border-radius: 10px; display: grid; place-items: center; font-size: 1.6rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Shapes &amp; Space.</h1>
+      <p class="lede">Meet the shapes, spot their secrets, turn arrows and find treasure on the grid.</p>
+    </header>
+
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="learn">Meet the Shapes</button>
+      <button data-tab="quiz">Which Shape?</button>
+      <button data-tab="turns">Turns</button>
+      <button data-tab="grid">Treasure Grid</button>
+    </div>
+
+    <main>
+      <section class="gpanel active" id="panel-learn">
+        <div class="gtop"><h2>Tap a shape to hear about it</h2></div>
+        <div class="learn-grid" id="learn-grid"></div>
+      </section>
+
+      <section class="gpanel" id="panel-quiz">
+        <div class="gtop"><h2 id="quiz-title">Which shape?</h2><span class="pill" id="quiz-score">★ 0</span></div>
+        <div class="bigq" id="quiz-q" style="font-size:clamp(1.3rem,4vw,1.8rem)"></div>
+        <div class="choices" id="quiz-choices"></div>
+        <div class="feedback" id="quiz-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-turns">
+        <div class="gtop"><h2>Turn the arrow!</h2><span class="pill" id="turns-score">★ 0</span></div>
+        <div class="turn-stage" id="turn-start"></div>
+        <div class="bigq" id="turns-q" style="font-size:clamp(1.3rem,4vw,1.8rem)"></div>
+        <div class="choices" id="turns-choices"></div>
+        <div class="feedback" id="turns-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-grid">
+        <div class="gtop"><h2>Where is the treasure?</h2><span class="pill" id="grid-score">★ 0</span></div>
+        <div class="grid-wrap"><div class="cgrid" id="cgrid"></div></div>
+        <div class="choices" id="grid-choices"></div>
+        <div class="feedback" id="grid-feedback"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+
+    function speak(t) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    let LVL = 1;
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    const COLORS = ["#0071e3", "#34c759", "#ff9500", "#af52de", "#ff2d55", "#00c7be"];
+    function shpHTML(cls, c) {
+      if (cls.startsWith("3d:")) return `<div class="shp emoji3d">${cls.slice(3)}</div>`;
+      return `<div class="shp ${cls}" style="--c:${c || COLORS[rand(COLORS.length)]}"></div>`;
+    }
+
+    const SHAPES2D = [
+      { cls: "circle", name: "circle", sides: 0, say2: "A circle is perfectly round — it has 1 curved side and no corners." },
+      { cls: "oval", name: "oval", sides: 0, say2: "An oval is a stretched circle — round but longer one way." },
+      { cls: "semicircle", name: "semicircle", sides: 2, say2: "A semicircle is half a circle — one straight side and one curved side." },
+      { cls: "triangle", name: "triangle", sides: 3, say2: "A triangle has 3 straight sides and 3 corners." },
+      { cls: "square", name: "square", sides: 4, say2: "A square has 4 equal sides and 4 corners." },
+      { cls: "rectangle", name: "rectangle", sides: 4, say2: "A rectangle has 4 sides — two long and two short — and 4 corners." },
+      { cls: "pentagon", name: "pentagon", sides: 5, say2: "A pentagon has 5 sides and 5 corners." },
+      { cls: "hexagon", name: "hexagon", sides: 6, say2: "A hexagon has 6 sides and 6 corners — like a honeycomb cell!" },
+      { cls: "octagon", name: "octagon", sides: 8, say2: "An octagon has 8 sides — like a stop sign!" },
+      { cls: "star", name: "star", sides: 10, say2: "A star has 5 points. Twinkle twinkle!" }
+    ];
+
+    const SHAPES3D = [
+      { cls: "3d:⚽", name: "sphere", say2: "A sphere is a solid ball — perfectly round all over, with no flat faces." },
+      { cls: "3d:🎲", name: "cube", say2: "A cube has 6 square faces, like a dice." },
+      { cls: "3d:📦", name: "cuboid", say2: "A cuboid is a box shape with 6 rectangular faces." },
+      { cls: "3d:🍦", name: "cone", say2: "A cone has a circle at the bottom and a point at the top." },
+      { cls: "3d:🛢️", name: "cylinder", say2: "A cylinder is like a tin can — two circle faces and one curved side." }
+    ];
+
+    /* ---------- learn ---------- */
+    function buildLearn() {
+      const grid = document.getElementById("learn-grid");
+      grid.innerHTML = "";
+      const list = LVL === 1 ? [...SHAPES2D.slice(0, 6), ...SHAPES3D.slice(0, 3)] : [...SHAPES2D, ...SHAPES3D];
+      list.forEach(s => {
+        const card = document.createElement("button");
+        card.className = "shape-card";
+        card.innerHTML = shpHTML(s.cls) + `<span class="nm">${s.name}</span>`;
+        card.addEventListener("click", () =>
+          speak(LVL === 1 ? `A ${s.name}!` : s.say2));
+        grid.appendChild(card);
+      });
+    }
+
+    /* ---------- which shape quiz ---------- */
+    const quizScore = scoreOf("quiz-score");
+
+    function askShapes(qText, sayText, options, isRight, sayRight) {
+      document.getElementById("quiz-q").textContent = qText;
+      const box = document.getElementById("quiz-choices");
+      const fb = document.getElementById("quiz-feedback");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      options.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "choice shape-choice";
+        b.innerHTML = o.html;
+        b.addEventListener("click", () => {
+          if (isRight(o)) {
+            b.classList.add("right");
+            quizScore.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(sayRight(o));
+            setTimeout(newQuizRound, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+      speak(sayText);
+    }
+
+    function newQuizRound() {
+      if (LVL === 1 || (LVL === 2 && rand(2) === 0)) {
+        /* find by name */
+        const set = shuffle(LVL === 1 ? SHAPES2D.slice(0, 6).concat(SHAPES3D.slice(0, 2)) : SHAPES2D.concat(SHAPES3D)).slice(0, 3);
+        const target = set[rand(3)];
+        askShapes(`Tap the ${target.name}!`, `Tap the ${target.name}!`,
+          set.map(s => ({ html: shpHTML(s.cls), s })),
+          o => o.s === target, () => `Yes! That is the ${target.name}!`);
+      } else if (LVL === 2 || (LVL === 3 && rand(2) === 0)) {
+        /* find by number of sides */
+        const withSides = SHAPES2D.filter(s => s.sides >= 3 && s.sides <= 8);
+        const set = shuffle(withSides).slice(0, 3);
+        const target = set[rand(3)];
+        askShapes(`Tap the shape with ${target.sides} sides!`, `Tap the shape with ${target.sides} sides!`,
+          set.map(s => ({ html: shpHTML(s.cls), s })),
+          o => o.s.sides === target.sides,
+          o => `Yes! The ${o.s.name} has ${o.s.sides} sides!`);
+      } else if (LVL === 3) {
+        if (rand(2) === 0) {
+          /* right angle */
+          const angles = shuffle([90, 45, 135]);
+          askShapes("Tap the right angle — the perfect corner!", "Tap the right angle. It looks like a perfect corner!",
+            angles.map(a => ({
+              html: `<div class="angviz" style="--c:${COLORS[rand(COLORS.length)]}"><i></i><i class="arm" style="--a:${a}deg"></i></div>`, a
+            })),
+            o => o.a === 90, () => "Yes! A right angle is a quarter turn — a perfect corner!");
+        } else {
+          /* vertical / horizontal */
+          const want = rand(2) === 0 ? "vertical" : "horizontal";
+          const opts = shuffle([{ r: 90, k: "vertical" }, { r: 0, k: "horizontal" }, { r: 45, k: "slanted" }]);
+          askShapes(`Tap the ${want} line!`, `Tap the ${want} line!`,
+            opts.map(o => ({
+              html: `<div class="lineviz" style="--c:${COLORS[rand(COLORS.length)]}"><i style="--r:${o.r}deg"></i></div>`, k: o.k
+            })),
+            o => o.k === want,
+            () => `Yes! That line is ${want}!`);
+        }
+      } else {
+        /* L4: classify triangles & quadrilaterals */
+        if (rand(2) === 0) {
+          const tris = [
+            { cls: "triangle", name: "equilateral triangle", say: "all three sides equal" },
+            { cls: "right-triangle", name: "right-angled triangle", say: "one perfect corner" },
+            { cls: "isosceles", name: "isosceles triangle", say: "two sides the same" }
+          ];
+          const target = tris[rand(3)];
+          askShapes(`Tap the ${target.name}!`, `Tap the ${target.name}!`,
+            shuffle(tris).map(s => ({ html: shpHTML(s.cls), s })),
+            o => o.s === target,
+            o => `Yes! The ${o.s.name} has ${o.s.say}!`);
+        } else {
+          const quads = [
+            { cls: "square", name: "square" },
+            { cls: "rectangle", name: "rectangle" },
+            { cls: "rhombus", name: "rhombus" }
+          ];
+          const target = quads[rand(3)];
+          askShapes(`Tap the ${target.name}!`, `Tap the ${target.name}!`,
+            shuffle(quads).map(s => ({ html: shpHTML(s.cls), s })),
+            o => o.s === target,
+            o => `Yes! That is the ${o.s.name}!`);
+        }
+      }
+    }
+
+    /* ---------- turns ---------- */
+    const turnsScore = scoreOf("turns-score");
+    const DIRS = [
+      { deg: 0, e: "➡️", name: "right" },
+      { deg: 90, e: "⬇️", name: "down" },
+      { deg: 180, e: "⬅️", name: "left" },
+      { deg: 270, e: "⬆️", name: "up" }
+    ];
+    function newTurnsRound() {
+      const start = DIRS[rand(4)];
+      const turns = LVL <= 2 ? [{ q: "a quarter turn", add: 1 }, { q: "a half turn", add: 2 }]
+        : [{ q: "a quarter turn", add: 1 }, { q: "a half turn", add: 2 }, { q: "a three-quarter turn", add: 3 }, { q: "a full turn", add: 4 }];
+      const turn = turns[rand(turns.length)];
+      const target = DIRS[(DIRS.indexOf(start) + turn.add) % 4];
+      document.getElementById("turn-start").textContent = start.e;
+      document.getElementById("turns-q").textContent =
+        `After ${turn.q} (clockwise), where does it point?`;
+      const box = document.getElementById("turns-choices");
+      const fb = document.getElementById("turns-feedback");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      shuffle(DIRS).forEach(d => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.textContent = d.e;
+        b.addEventListener("click", () => {
+          if (d === target) {
+            b.classList.add("right");
+            turnsScore.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(`Yes! After ${turn.q} it points ${target.name}!`);
+            setTimeout(newTurnsRound, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+      speak(`The arrow points ${start.name}. After ${turn.q} clockwise, where does it point?`);
+    }
+
+    /* ---------- treasure grid ---------- */
+    const gridScore = scoreOf("grid-score");
+    function newGridRound() {
+      const size = 5;
+      const tx = 1 + rand(size), ty = 1 + rand(size);
+      const g = document.getElementById("cgrid");
+      g.innerHTML = "";
+      for (let row = size; row >= 1; row--) {
+        g.insertAdjacentHTML("beforeend", `<span class="lab">${row}</span>`);
+        for (let col = 1; col <= size; col++)
+          g.insertAdjacentHTML("beforeend",
+            `<div class="cellg">${col === tx && row === ty ? "💎" : ""}</div>`);
+      }
+      g.insertAdjacentHTML("beforeend", `<span class="lab"></span>`);
+      for (let col = 1; col <= size; col++)
+        g.insertAdjacentHTML("beforeend", `<span class="lab">${col}</span>`);
+
+      const fb = document.getElementById("grid-feedback");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      const box = document.getElementById("grid-choices");
+      box.innerHTML = "";
+      let opts, isRight, sayRight, qSay;
+      if (LVL <= 3) {
+        qSay = "Which column is the treasure in? Count along the bottom!";
+        const s = new Set([tx]);
+        while (s.size < 3) s.add(1 + rand(size));
+        opts = shuffle([...s]).map(v => ({ t: "Column " + v, v }));
+        isRight = o => o.v === tx;
+        sayRight = () => `Yes! The treasure is in column ${tx}!`;
+      } else {
+        qSay = "What are the coordinates of the treasure? Along the bottom first, then up!";
+        const wrongs = [[ty, tx], [Math.min(size, tx + 1), ty], [tx, Math.min(size, ty + 1)]]
+          .filter(([x, y]) => !(x === tx && y === ty)).slice(0, 2);
+        opts = shuffle([[tx, ty], ...wrongs]).map(([x, y]) => ({ t: `(${x}, ${y})`, x, y }));
+        isRight = o => o.x === tx && o.y === ty;
+        sayRight = () => `Yes! The treasure is at ${tx}, ${ty} — along ${tx}, up ${ty}!`;
+      }
+      opts.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.textContent = o.t;
+        b.addEventListener("click", () => {
+          if (isRight(o)) {
+            b.classList.add("right");
+            gridScore.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(sayRight());
+            setTimeout(newGridRound, 2500);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+      speak(qSay);
+    }
+
+    function restartAll() {
+      buildLearn(); newQuizRound(); newTurnsRound(); newGridRound();
+      speechSynthesis.cancel();
+    }
+    restartAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Data — Sahasra</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .seg { margin-bottom: 24px; }
+
+    /* pictogram */
+    .picto { display: inline-grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 26px auto 8px; text-align: left; }
+    .picto .lab { font-size: 1.6rem; align-self: center; }
+    .picto .row { font-size: 1.4rem; letter-spacing: 0.2em; align-self: center; min-height: 1.4em; }
+    .picto-key { font-size: 0.88rem; color: var(--ink-3); margin-top: 12px; }
+
+    /* bar chart */
+    .chart {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(18px, 5vw, 40px);
+      height: 220px;
+      margin: 30px auto 4px;
+      padding-bottom: 6px;
+      border-bottom: 3px solid var(--hairline);
+      width: fit-content;
+    }
+
+    .chart .col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+    .chart .bar {
+      width: clamp(38px, 8vw, 56px);
+      border-radius: 10px 10px 0 0;
+      background: var(--c, var(--blue));
+      transition: height 0.5s var(--ease);
+    }
+
+    .chart .cnt { font-size: 0.9rem; font-weight: 600; color: var(--ink-2); }
+    .chart .lab { font-size: 1.5rem; }
+
+    /* table */
+    .dtable { border-collapse: collapse; margin: 26px auto 8px; }
+    .dtable td, .dtable th {
+      border: 1px solid var(--hairline);
+      padding: 12px 26px;
+      font-size: 1.1rem;
+    }
+    .dtable th { font-weight: 600; color: var(--ink-2); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .dtable .em { font-size: 1.5rem; }
+    .dtable .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav"><a href="index.html">‹ Home</a></nav>
+
+    <header class="page-head">
+      <h1>Data.</h1>
+      <p class="lede">Pictures, bars and tables that tell you things — can you read what they say?</p>
+    </header>
+
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="picto">Pictogram</button>
+      <button data-tab="bars">Bar Chart</button>
+      <button data-tab="table">Table</button>
+    </div>
+
+    <main>
+      <section class="gpanel active" id="panel-picto">
+        <div class="gtop"><h2 id="picto-q">Look at the pictogram</h2><span class="pill" id="picto-score">★ 0</span></div>
+        <div><div class="picto" id="picto"></div></div>
+        <div class="picto-key" id="picto-key"></div>
+        <div class="choices" id="picto-choices"></div>
+        <div class="feedback" id="picto-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-bars">
+        <div class="gtop"><h2 id="bars-q">Look at the bar chart</h2><span class="pill" id="bars-score">★ 0</span></div>
+        <div class="chart" id="chart"></div>
+        <div class="choices" id="bars-choices"></div>
+        <div class="feedback" id="bars-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-table">
+        <div class="gtop"><h2 id="table-q">Read the table</h2><span class="pill" id="table-score">★ 0</span></div>
+        <table class="dtable" id="dtable"></table>
+        <div class="choices" id="table-choices"></div>
+        <div class="feedback" id="table-feedback"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
+    const CATS = [
+      { e: "🐶", name: "dogs" }, { e: "🐱", name: "cats" }, { e: "🐰", name: "rabbits" },
+      { e: "🐥", name: "chicks" }, { e: "🐸", name: "frogs" }, { e: "🦋", name: "butterflies" }
+    ];
+
+    function speak(t) {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.rate = 0.9;
+      u.lang = "en-GB";
+      speechSynthesis.speak(u);
+    }
+
+    function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    let LVL = 1;
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
+      });
+    });
+
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    function ask(cfg) {
+      const box = document.getElementById(cfg.box);
+      const fb = document.getElementById(cfg.fb);
+      fb.textContent = "";
+      fb.classList.remove("good");
+      box.innerHTML = "";
+      cfg.options.forEach(o => {
+        const b = document.createElement("button");
+        b.className = "choice";
+        b.innerHTML = cfg.label ? cfg.label(o) : o;
+        b.addEventListener("click", () => {
+          if (cfg.isRight(o)) {
+            b.classList.add("right");
+            cfg.score.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(cfg.say(o));
+            setTimeout(cfg.next, 2600);
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = OOPS[rand(OOPS.length)];
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(b);
+      });
+    }
+
+    /* dataset with distinct counts */
+    function genData(scale) {
+      const cats = shuffle(CATS).slice(0, 3);
+      const counts = new Set();
+      while (counts.size < 3) counts.add((1 + rand(6)) * (scale || 1));
+      return cats.map((c, i) => ({ ...c, n: [...counts][i] }));
+    }
+
+    /* question builder shared by all three tabs */
+    function pickQuestion(data, titleEl, score, boxId, fbId, next) {
+      const qType = LVL >= 3 && rand(2) === 0 ? "diff" : ["count", "most", "least"][rand(LVL === 1 ? 2 : 3)];
+      if (qType === "count") {
+        const t = data[rand(3)];
+        const q = `How many ${t.name} are there?`;
+        titleEl.textContent = q;
+        const opts = new Set([t.n]);
+        while (opts.size < 3) opts.add(Math.max(1, t.n + (rand(2) ? 1 : -1) * (1 + rand(2))));
+        ask({
+          box: boxId, fb: fbId, score, options: shuffle([...opts]),
+          isRight: o => o === t.n,
+          say: () => `Yes! There are ${t.n} ${t.name}!`, next
+        });
+        speak(q);
+      } else if (qType === "most" || qType === "least") {
+        const want = qType === "most";
+        const target = data.reduce((a, b) => (want ? b.n > a.n : b.n < a.n) ? b : a);
+        const q = want ? "Which has the most?" : "Which has the fewest?";
+        titleEl.textContent = q;
+        ask({
+          box: boxId, fb: fbId, score, options: shuffle([...data]),
+          label: o => o.e,
+          isRight: o => o === target,
+          say: () => `Yes! The ${target.name} have the ${want ? "most" : "fewest"} — ${target.n}!`, next
+        });
+        speak(q + " Tap the picture!");
+      } else {
+        const sorted = [...data].sort((a, b) => b.n - a.n);
+        const hi = sorted[0], lo = sorted[2];
+        const diff = hi.n - lo.n;
+        const q = `How many more ${hi.name} than ${lo.name}?`;
+        titleEl.textContent = q;
+        const opts = new Set([diff]);
+        while (opts.size < 3) opts.add(Math.max(1, diff + (rand(2) ? 1 : -1) * (1 + rand(2))));
+        ask({
+          box: boxId, fb: fbId, score, options: shuffle([...opts]),
+          isRight: o => o === diff,
+          say: () => `Yes! ${hi.n} take away ${lo.n} — there are ${diff} more ${hi.name}!`, next
+        });
+        speak(q);
+      }
+    }
+
+    /* ---------- pictogram ---------- */
+    const pictoScore = scoreOf("picto-score");
+    function newPictoRound() {
+      const scale = LVL === 4 ? 2 : 1;
+      const data = genData(scale);
+      document.getElementById("picto").innerHTML = data.map(d =>
+        `<span class="lab">${d.e}</span><span class="row">${Array(d.n / scale).fill(d.e).join("")}</span>`).join("");
+      document.getElementById("picto-key").textContent =
+        scale === 2 ? `Key: each picture stands for 2!` : "Key: each picture stands for 1.";
+      pickQuestion(data, document.getElementById("picto-q"), pictoScore,
+        "picto-choices", "picto-feedback", newPictoRound);
+    }
+
+    /* ---------- bar chart ---------- */
+    const barsScore = scoreOf("bars-score");
+    const BARCOLORS = ["#0071e3", "#34c759", "#ff9500"];
+    function newBarsRound() {
+      const data = genData(1);
+      document.getElementById("chart").innerHTML = data.map((d, i) =>
+        `<div class="col">
+           <span class="cnt">${LVL >= 2 ? d.n : ""}</span>
+           <div class="bar" style="--c:${BARCOLORS[i]};height:${d.n * 30}px"></div>
+           <span class="lab">${d.e}</span>
+         </div>`).join("");
+      pickQuestion(data, document.getElementById("bars-q"), barsScore,
+        "bars-choices", "bars-feedback", newBarsRound);
+    }
+
+    /* ---------- table ---------- */
+    const tableScore = scoreOf("table-score");
+    function newTableRound() {
+      const data = genData(1);
+      document.getElementById("dtable").innerHTML =
+        `<tr><th>Animal</th><th>How many</th></tr>` +
+        data.map(d => `<tr><td class="em">${d.e}</td><td class="n">${d.n}</td></tr>`).join("");
+      pickQuestion(data, document.getElementById("table-q"), tableScore,
+        "table-choices", "table-feedback", newTableRound);
+    }
+
+    function restartAll() {
+      newPictoRound(); newBarsRound(); newTableRound();
+      speechSynthesis.cancel();
+    }
+    restartAll();
+  </script>
+</body>
+</html>

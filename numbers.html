@@ -6,83 +6,16 @@
   <title>Numbers — Sahasra</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .head-row {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 28px;
-    }
+    .seg { margin-bottom: 24px; }
 
-    .panel { display: none; text-align: center; }
-    .panel.active { display: block; }
-
-    .panel-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      min-height: 32px;
-    }
-
-    .panel h2 {
-      font-size: 1.15rem;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      color: var(--ink-2);
-      text-align: left;
-    }
-
+    /* counting */
     .animals {
       font-size: clamp(2.2rem, 7vw, 3.2rem);
       line-height: 1.6;
       letter-spacing: 0.15em;
-      margin: 28px 0 36px;
+      margin: 28px 0 30px;
       min-height: 1.6em;
     }
-
-    .choices {
-      display: flex;
-      gap: 14px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .choice {
-      font-family: var(--font);
-      font-size: 1.7rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      width: 92px;
-      height: 92px;
-      border-radius: 24px;
-      border: none;
-      background: var(--fill);
-      color: var(--ink);
-      cursor: pointer;
-      transition: background 0.2s var(--ease), transform 0.2s var(--ease), color 0.2s;
-    }
-
-    .choice:hover { background: var(--fill-2); }
-    .choice:active { transform: scale(0.94); }
-    .choice.right { background: var(--green); color: #fff; }
-    .choice.wrong { background: color-mix(in srgb, var(--red) 18%, var(--fill)); animation: shake 0.35s; }
-
-    @keyframes shake {
-      25% { transform: translateX(-7px); }
-      75% { transform: translateX(7px); }
-    }
-
-    .feedback {
-      margin-top: 28px;
-      font-size: 1rem;
-      font-weight: 500;
-      color: var(--ink-2);
-      min-height: 1.5em;
-    }
-
-    .feedback.good { color: var(--green); }
 
     /* hundred board */
     .board {
@@ -109,50 +42,26 @@
     .cell:hover { background: var(--fill-2); transform: scale(1.1); }
     .cell:active { transform: scale(0.95); }
     .cell.tens { color: var(--blue); font-weight: 700; }
-
     .board-hint { margin-top: 20px; font-size: 0.88rem; color: var(--ink-3); }
 
-    /* addition */
-    .sum {
-      font-size: clamp(3rem, 10vw, 4.6rem);
-      font-weight: 300;
-      letter-spacing: -0.02em;
-      margin: 32px 0 40px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sum .q { color: var(--blue); font-weight: 600; }
-
-    /* taking away */
-    .sub-viz {
-      font-size: clamp(1.9rem, 6vw, 2.8rem);
-      letter-spacing: 0.15em;
-      margin: 26px 0 0;
-      min-height: 1.5em;
-    }
-
-    .sub-viz .gone { opacity: 0.25; filter: grayscale(1); }
-
-    .sub-sum { margin-top: 10px; }
-
-    /* more or less */
+    /* between + more or less cards */
     .cmp-row {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(14px, 4vw, 30px);
-      margin: 30px 0 34px;
+      gap: clamp(12px, 3vw, 26px);
+      margin: 30px 0 30px;
     }
 
     .cmp-card {
       background: var(--fill);
       border-radius: 22px;
       padding: 20px 24px;
-      min-width: clamp(110px, 24vw, 150px);
+      min-width: clamp(96px, 20vw, 140px);
     }
 
     .cmp-card .n {
-      font-size: clamp(2.6rem, 8vw, 3.6rem);
+      font-size: clamp(2.2rem, 7vw, 3.2rem);
       font-weight: 600;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
@@ -166,8 +75,11 @@
       max-width: 9em;
     }
 
+    .cmp-card.gap { background: transparent; }
+    .cmp-card.gap .n { color: var(--blue); }
+
     .cmp-sym {
-      font-size: clamp(2.6rem, 8vw, 3.6rem);
+      font-size: clamp(2.4rem, 7vw, 3.2rem);
       font-weight: 600;
       color: var(--blue);
       min-width: 1.2em;
@@ -175,16 +87,66 @@
 
     .sym-choice .s { font-size: 1.9rem; font-weight: 600; line-height: 1.1; display: block; }
     .sym-choice .t { font-size: 0.72rem; font-weight: 600; color: var(--ink-2); display: block; margin-top: 3px; }
-    .sym-choice.right .t { color: #fff; }
 
-    .croc-hint {
-      margin-top: 20px;
-      font-size: 0.9rem;
-      color: var(--ink-3);
+    .croc-hint { margin-top: 20px; font-size: 0.9rem; color: var(--ink-3); }
+
+    /* odd / even pair dots */
+    .pairbox {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin: 26px 0 6px;
+      min-height: 60px;
+      flex-wrap: wrap;
     }
 
-    @media (max-width: 520px) {
-      .choice { width: 78px; height: 78px; }
+    .paircol { display: flex; flex-direction: column; gap: 6px; }
+
+    .pdot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .pdot.alone { background: #ff9500; }
+
+    /* order it */
+    .order-pool { margin: 30px 0 6px; }
+
+    .order-tile { position: relative; }
+
+    .order-tile.placed {
+      background: var(--green);
+      color: #fff;
+      cursor: default;
+    }
+
+    .order-tile .badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    .dir-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      background: var(--fill);
+      border-radius: 999px;
+      padding: 10px 20px;
+      margin-top: 22px;
     }
   </style>
 </head>
@@ -194,66 +156,66 @@
 
     <header class="page-head">
       <h1>Numbers.</h1>
-      <p class="lede">Five little games. Tap anything — it talks back.</p>
+      <p class="lede">Counting and place value games. Pick a level, pick a game — everything talks back.</p>
     </header>
 
-    <div class="head-row">
-      <div class="seg" id="seg">
-        <button class="active" data-tab="count">Counting</button>
-        <button data-tab="board">Hundred Board</button>
-        <button data-tab="add">Adding</button>
-        <button data-tab="sub">Taking Away</button>
-        <button data-tab="cmp">More or Less</button>
-      </div>
+    <div class="levels" id="levels"></div>
+
+    <div class="seg" id="seg">
+      <button class="active" data-tab="count">Counting</button>
+      <button data-tab="board">Hundred Board</button>
+      <button data-tab="between">Between</button>
+      <button data-tab="odd">Odd or Even</button>
+      <button data-tab="order">Order It</button>
+      <button data-tab="cmp">More or Less</button>
+      <button data-tab="tens">Tens &amp; Ones</button>
+      <button data-tab="round">Round It</button>
+      <button data-tab="roman">Roman Numerals</button>
     </div>
 
     <main>
-      <section class="panel active" id="panel-count">
-        <div class="panel-top">
-          <h2>How many can you count?</h2>
-          <span class="pill" id="count-score">★ 0</span>
-        </div>
+      <section class="gpanel active" id="panel-count">
+        <div class="gtop"><h2>How many can you count?</h2><span class="pill" id="count-score">★ 0</span></div>
         <div class="animals" id="animals"></div>
         <div class="choices" id="count-choices"></div>
         <div class="feedback" id="count-feedback"></div>
       </section>
 
-      <section class="panel" id="panel-board">
-        <div class="panel-top">
-          <h2>Tap a number to hear it</h2>
-        </div>
+      <section class="gpanel" id="panel-board">
+        <div class="gtop"><h2>Tap a number to hear it</h2></div>
         <div class="board" id="board"></div>
         <div class="board-hint">The blue numbers are the tens — 10, 20, 30…</div>
       </section>
 
-      <section class="panel" id="panel-add">
-        <div class="panel-top">
-          <h2>What does it make?</h2>
-          <span class="pill" id="add-score">★ 0</span>
+      <section class="gpanel" id="panel-between">
+        <div class="gtop"><h2>Which number is hiding in the middle?</h2><span class="pill" id="between-score">★ 0</span></div>
+        <div class="cmp-row">
+          <div class="cmp-card"><div class="n" id="bt-a"></div></div>
+          <div class="cmp-card gap"><div class="n" id="bt-m">?</div></div>
+          <div class="cmp-card"><div class="n" id="bt-b"></div></div>
         </div>
-        <div class="sum" id="sum"></div>
-        <div class="choices" id="add-choices"></div>
-        <div class="feedback" id="add-feedback"></div>
+        <div class="choices" id="between-choices"></div>
+        <div class="feedback" id="between-feedback"></div>
       </section>
 
-      <!-- Taking away -->
-      <section class="panel" id="panel-sub">
-        <div class="panel-top">
-          <h2>How many are left?</h2>
-          <span class="pill" id="sub-score">★ 0</span>
-        </div>
-        <div class="sub-viz" id="sub-viz"></div>
-        <div class="sum sub-sum" id="sub-sum"></div>
-        <div class="choices" id="sub-choices"></div>
-        <div class="feedback" id="sub-feedback"></div>
+      <section class="gpanel" id="panel-odd">
+        <div class="gtop"><h2>Odd or even?</h2><span class="pill" id="odd-score">★ 0</span></div>
+        <div class="bigq" id="odd-n"></div>
+        <div class="pairbox" id="pairbox"></div>
+        <div class="choices" id="odd-choices"></div>
+        <div class="feedback" id="odd-feedback"></div>
+        <div class="croc-hint">👯 Even numbers pair up perfectly — odd numbers always leave one out!</div>
       </section>
 
-      <!-- More or less -->
-      <section class="panel" id="panel-cmp">
-        <div class="panel-top">
-          <h2>Which sign goes in the middle?</h2>
-          <span class="pill" id="cmp-score">★ 0</span>
-        </div>
+      <section class="gpanel" id="panel-order">
+        <div class="gtop"><h2>Put them in order</h2><span class="pill" id="order-score">★ 0</span></div>
+        <div class="dir-pill" id="order-dir"></div>
+        <div class="choices order-pool" id="order-pool"></div>
+        <div class="feedback" id="order-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-cmp">
+        <div class="gtop"><h2>Which sign goes in the middle?</h2><span class="pill" id="cmp-score">★ 0</span></div>
         <div class="cmp-row">
           <div class="cmp-card"><div class="n" id="cmp-a"></div><div class="pets" id="cmp-a-pets"></div></div>
           <div class="cmp-sym" id="cmp-sym">?</div>
@@ -263,65 +225,113 @@
         <div class="feedback" id="cmp-feedback"></div>
         <div class="croc-hint">🐊 The crocodile mouth always opens toward the bigger number!</div>
       </section>
+
+      <section class="gpanel" id="panel-tens">
+        <div class="gtop"><h2>Split the number into its parts</h2><span class="pill" id="tens-score">★ 0</span></div>
+        <div class="bigq" id="tens-n"></div>
+        <div class="choices" id="tens-choices"></div>
+        <div class="feedback" id="tens-feedback"></div>
+      </section>
+
+      <section class="gpanel" id="panel-round">
+        <div class="gtop"><h2>Round it!</h2><span class="pill" id="round-score">★ 0</span></div>
+        <div class="bigq" id="round-q"></div>
+        <div class="choices" id="round-choices"></div>
+        <div class="feedback" id="round-feedback"></div>
+        <div class="croc-hint">🎯 Halfway or more rounds up — less than halfway rounds down.</div>
+      </section>
+
+      <section class="gpanel" id="panel-roman">
+        <div class="gtop"><h2>Secret Roman numbers</h2><span class="pill" id="roman-score">★ 0</span></div>
+        <div class="bigq" id="roman-q"></div>
+        <div class="choices" id="roman-choices"></div>
+        <div class="feedback" id="roman-feedback"></div>
+        <div class="croc-hint">🏛️ Romans wrote numbers with letters: I = 1, V = 5, X = 10, L = 50, C = 100.</div>
+      </section>
     </main>
   </div>
 
   <script>
     const ANIMALS = ["🐶", "🐱", "🐰", "🐸", "🐥", "🦁", "🐼", "🦊", "🐷", "🐢"];
-    const PRAISE = ["Yes — well done!", "Super counting!", "You got it!", "Brilliant!"];
-    const OOPS = ["Try again.", "Almost — count once more.", "Not quite. You can do it!"];
+    const PRAISE = ["Yes — well done!", "Super!", "You got it!", "Brilliant!"];
+    const OOPS = ["Try again.", "Almost!", "Not quite — you can do it!"];
 
-    function speak(text) {
+    function speak(t) {
       if (!("speechSynthesis" in window)) return;
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(t);
       u.rate = 0.9;
       u.lang = "en-GB";
       speechSynthesis.speak(u);
     }
 
     function rand(n) { return Math.floor(Math.random() * n); }
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-    function makeChoices(answer, spread) {
-      const set = new Set([answer]);
-      while (set.size < 3) {
-        const alt = answer + (rand(spread * 2 + 1) - spread);
-        if (alt >= 0 && alt !== answer) set.add(alt);
+    function makeChoices(ans, spread) {
+      const s = new Set([ans]);
+      let guard = 0;
+      while (s.size < 3 && guard++ < 200) {
+        const alt = ans + (rand(spread * 2 + 1) - spread);
+        if (alt >= 0 && alt !== ans) s.add(alt);
       }
-      return [...set].sort(() => Math.random() - 0.5);
+      return shuffle([...s]);
     }
 
+    /* levels */
+    let LVL = 1;
+    const levelsBox = document.getElementById("levels");
+    [1, 2, 3, 4].forEach(n => {
+      const b = document.createElement("button");
+      b.className = "chip" + (n === 1 ? " active" : "");
+      b.textContent = "Level " + n;
+      b.addEventListener("click", () => {
+        LVL = n;
+        [...levelsBox.children].forEach(c => c.classList.toggle("active", c === b));
+        restartAll();
+      });
+      levelsBox.appendChild(b);
+    });
+
+    /* tabs */
     document.querySelectorAll("#seg button").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#seg button").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".gpanel").forEach(p => p.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+        speechSynthesis.cancel();
       });
     });
 
-    function buildRound(boxId, feedbackId, scoreRef, answer, sayAnswer, next) {
-      const box = document.getElementById(boxId);
-      const feedback = document.getElementById(feedbackId);
-      feedback.textContent = "";
-      feedback.classList.remove("good");
+    function scoreOf(id) {
+      const el = document.getElementById(id);
+      return { v: 0, add() { this.v++; el.textContent = "★ " + this.v; } };
+    }
+
+    /* generic 3-choice quiz round */
+    function ask(cfg) {
+      const box = document.getElementById(cfg.box);
+      const fb = document.getElementById(cfg.fb);
+      fb.textContent = "";
+      fb.classList.remove("good");
       box.innerHTML = "";
-      makeChoices(answer, 2).forEach(v => {
+      cfg.options.forEach(o => {
         const b = document.createElement("button");
-        b.className = "choice";
-        b.textContent = v;
+        b.className = cfg.cls || "choice";
+        b.innerHTML = cfg.label(o);
         b.addEventListener("click", () => {
-          if (v === answer) {
+          if (cfg.isRight(o)) {
             b.classList.add("right");
-            scoreRef.value++;
-            scoreRef.el.textContent = "★ " + scoreRef.value;
-            feedback.textContent = PRAISE[rand(PRAISE.length)];
-            feedback.classList.add("good");
-            speak(sayAnswer);
-            setTimeout(next, 1200);
+            cfg.score.add();
+            fb.textContent = PRAISE[rand(PRAISE.length)];
+            fb.classList.add("good");
+            speak(cfg.say(o));
+            if (cfg.after) cfg.after(o);
+            setTimeout(cfg.next, 2500);
           } else {
             b.classList.add("wrong");
-            feedback.textContent = OOPS[rand(OOPS.length)];
+            fb.textContent = OOPS[rand(OOPS.length)];
             setTimeout(() => b.classList.remove("wrong"), 450);
           }
         });
@@ -329,17 +339,20 @@
       });
     }
 
-    /* Counting */
-    const countScore = { value: 0, el: document.getElementById("count-score") };
+    /* ---------- counting ---------- */
+    const countScore = scoreOf("count-score");
     function newCountRound() {
       const n = 1 + rand(10);
-      const animal = ANIMALS[rand(ANIMALS.length)];
-      document.getElementById("animals").textContent = Array(n).fill(animal).join(" ");
-      buildRound("count-choices", "count-feedback", countScore, n, `Yes! ${n}!`, newCountRound);
+      const emoji = ANIMALS[rand(ANIMALS.length)];
+      document.getElementById("animals").textContent = Array(n).fill(emoji).join(" ");
+      ask({
+        box: "count-choices", fb: "count-feedback", score: countScore,
+        options: makeChoices(n, 2), label: o => o, isRight: o => o === n,
+        say: () => `Yes! ${n}!`, next: newCountRound
+      });
     }
-    newCountRound();
 
-    /* Hundred board */
+    /* ---------- hundred board ---------- */
     const board = document.getElementById("board");
     for (let i = 1; i <= 100; i++) {
       const c = document.createElement("button");
@@ -349,85 +362,244 @@
       board.appendChild(c);
     }
 
-    /* Adding */
-    const addScore = { value: 0, el: document.getElementById("add-score") };
-    function newAddRound() {
-      const a = 1 + rand(5);
-      const b = 1 + rand(5);
-      document.getElementById("sum").innerHTML = `${a} + ${b} = <span class="q">?</span>`;
-      buildRound("add-choices", "add-feedback", addScore, a + b,
-        `Yes! ${a} plus ${b} makes ${a + b}!`, newAddRound);
+    /* ---------- between ---------- */
+    const betweenScore = scoreOf("between-score");
+    function newBetweenRound() {
+      const limit = [20, 100, 1000, 10000][LVL - 1];
+      const a = 1 + rand(limit - 2);
+      const ans = a + 1;
+      document.getElementById("bt-a").textContent = a;
+      document.getElementById("bt-b").textContent = a + 2;
+      document.getElementById("bt-m").textContent = "?";
+      ask({
+        box: "between-choices", fb: "between-feedback", score: betweenScore,
+        options: shuffle([ans, a, a + 2]), label: o => o, isRight: o => o === ans,
+        say: () => `Yes! ${ans} comes between ${a} and ${a + 2}!`,
+        after: () => document.getElementById("bt-m").textContent = ans,
+        next: newBetweenRound
+      });
+      speak(`Which number comes between ${a} and ${a + 2}?`);
     }
-    newAddRound();
 
-    /* Taking away */
-    const subScore = { value: 0, el: document.getElementById("sub-score") };
-    function newSubRound() {
-      const a = 2 + rand(9);        // 2..10 to start with
-      const b = 1 + rand(a);        // 1..a, so the answer can even be zero
-      const emoji = ANIMALS[rand(ANIMALS.length)];
-      document.getElementById("sub-viz").innerHTML =
-        Array.from({ length: a }, (_, i) =>
-          `<span${i < a - b ? "" : ' class="gone"'}>${emoji}</span>`).join(" ");
-      document.getElementById("sub-sum").innerHTML = `${a} − ${b} = <span class="q">?</span>`;
-      buildRound("sub-choices", "sub-feedback", subScore, a - b,
-        `Yes! ${a} take away ${b} leaves ${a - b}!`, newSubRound);
+    /* ---------- odd or even ---------- */
+    const oddScore = scoreOf("odd-score");
+    function newOddRound() {
+      const limit = [10, 20, 100, 1000][LVL - 1];
+      const n = 1 + rand(limit);
+      document.getElementById("odd-n").textContent = n;
+      const box = document.getElementById("pairbox");
+      box.innerHTML = "";
+      if (n <= 12) {
+        for (let i = 0; i < Math.floor(n / 2); i++) {
+          const col = document.createElement("div");
+          col.className = "paircol";
+          col.innerHTML = '<div class="pdot"></div><div class="pdot"></div>';
+          box.appendChild(col);
+        }
+        if (n % 2) {
+          const col = document.createElement("div");
+          col.className = "paircol";
+          col.innerHTML = '<div class="pdot alone"></div>';
+          box.appendChild(col);
+        }
+      }
+      const answer = n % 2 ? "Odd" : "Even";
+      ask({
+        box: "odd-choices", fb: "odd-feedback", score: oddScore,
+        options: ["Odd", "Even"], label: o => o, isRight: o => o === answer,
+        say: () => n <= 12
+          ? (n % 2 ? `Yes! ${n} is odd — one is left without a partner!` : `Yes! ${n} is even — everyone has a partner!`)
+          : `Yes! ${n} is ${answer.toLowerCase()}. The last digit tells you!`,
+        next: newOddRound
+      });
     }
-    newSubRound();
 
-    /* More or less */
-    const cmpScore = { value: 0, el: document.getElementById("cmp-score") };
+    /* ---------- order it ---------- */
+    const orderScore = scoreOf("order-score");
+    function newOrderRound() {
+      const count = [3, 4, 4, 5][LVL - 1];
+      const limit = [20, 100, 1000, 10000][LVL - 1];
+      const nums = new Set();
+      while (nums.size < count) nums.add(1 + rand(limit));
+      const values = [...nums];
+      const asc = rand(2) === 0;
+      const target = [...values].sort((x, y) => asc ? x - y : y - x);
+      let step = 0;
+      document.getElementById("order-dir").textContent = asc
+        ? "⬆️ Smallest first!" : "⬇️ Biggest first!";
+      const fb = document.getElementById("order-feedback");
+      fb.textContent = "";
+      fb.classList.remove("good");
+      const pool = document.getElementById("order-pool");
+      pool.innerHTML = "";
+      shuffle(values).forEach(v => {
+        const b = document.createElement("button");
+        b.className = "choice order-tile";
+        b.textContent = v;
+        b.addEventListener("click", () => {
+          if (b.classList.contains("placed")) return;
+          if (v === target[step]) {
+            b.classList.add("placed");
+            b.insertAdjacentHTML("beforeend", `<span class="badge">${step + 1}</span>`);
+            step++;
+            speak(String(v));
+            if (step === count) {
+              orderScore.add();
+              fb.textContent = PRAISE[rand(PRAISE.length)];
+              fb.classList.add("good");
+              speak(`Perfect! ${target.join(", ")}. Well done!`);
+              setTimeout(newOrderRound, 2600);
+            }
+          } else {
+            b.classList.add("wrong");
+            fb.textContent = asc ? "Look for the smallest one left!" : "Look for the biggest one left!";
+            setTimeout(() => b.classList.remove("wrong"), 450);
+          }
+        });
+        pool.appendChild(b);
+      });
+      if (document.getElementById("panel-order").classList.contains("active"))
+        speak(asc ? "Tap the numbers from smallest to biggest!" : "Tap the numbers from biggest to smallest!");
+    }
+
+    /* ---------- more or less ---------- */
+    const cmpScore = scoreOf("cmp-score");
     const SIGNS = [
       { s: "<", t: "less than", say: "less than" },
       { s: "=", t: "the same", say: "equal to" },
       { s: ">", t: "greater than", say: "greater than" }
     ];
     function newCmpRound() {
-      const a = 1 + rand(9);
-      let b = 1 + rand(9);
-      if (rand(6) === 0) b = a;   // sometimes they match
+      const limit = [9, 99, 999, 9999][LVL - 1];
+      const a = 1 + rand(limit);
+      let b = 1 + rand(limit);
+      if (rand(6) === 0) b = a;
       const emoji = ANIMALS[rand(ANIMALS.length)];
       const answer = a < b ? "<" : (a > b ? ">" : "=");
       document.getElementById("cmp-a").textContent = a;
       document.getElementById("cmp-b").textContent = b;
-      document.getElementById("cmp-a-pets").textContent = Array(a).fill(emoji).join(" ");
-      document.getElementById("cmp-b-pets").textContent = Array(b).fill(emoji).join(" ");
+      document.getElementById("cmp-a-pets").textContent = a <= 10 ? Array(a).fill(emoji).join(" ") : "";
+      document.getElementById("cmp-b-pets").textContent = b <= 10 ? Array(b).fill(emoji).join(" ") : "";
       document.getElementById("cmp-sym").textContent = "?";
-      const feedback = document.getElementById("cmp-feedback");
-      feedback.textContent = "";
-      feedback.classList.remove("good");
-      const box = document.getElementById("cmp-choices");
-      box.innerHTML = "";
-      SIGNS.forEach(sign => {
-        const btn = document.createElement("button");
-        btn.className = "choice sym-choice";
-        btn.innerHTML = `<span class="s">${sign.s}</span><span class="t">${sign.t}</span>`;
-        btn.addEventListener("click", () => {
-          if (sign.s === answer) {
-            btn.classList.add("right");
-            cmpScore.value++;
-            cmpScore.el.textContent = "★ " + cmpScore.value;
-            document.getElementById("cmp-sym").textContent = answer;
-            feedback.textContent = PRAISE[rand(PRAISE.length)];
-            feedback.classList.add("good");
-            const explain = answer === "="
-              ? `Yes! ${a} is equal to ${b} — they are the same!`
-              : `Yes! ${a} is ${SIGNS.find(x => x.s === answer).say} ${b}. The crocodile mouth opens toward the bigger number!`;
-            speak(explain);
-            setTimeout(newCmpRound, 2600);
-          } else {
-            btn.classList.add("wrong");
-            feedback.textContent = OOPS[rand(OOPS.length)];
-            speak("Try again! Count each side.");
-            setTimeout(() => btn.classList.remove("wrong"), 450);
-          }
-        });
-        box.appendChild(btn);
+      ask({
+        box: "cmp-choices", fb: "cmp-feedback", score: cmpScore, cls: "choice sym-choice",
+        options: SIGNS, label: o => `<span class="s">${o.s}</span><span class="t">${o.t}</span>`,
+        isRight: o => o.s === answer,
+        say: o => answer === "="
+          ? `Yes! ${a} is equal to ${b} — they are the same!`
+          : `Yes! ${a} is ${o.say} ${b}. The crocodile mouth opens toward the bigger number!`,
+        after: () => document.getElementById("cmp-sym").textContent = answer,
+        next: newCmpRound
       });
-      if (document.getElementById("panel-cmp").classList.contains("active"))
-        speak(`${a}... and ${b}. Which sign goes in the middle?`);
     }
-    newCmpRound();
+
+    /* ---------- tens & ones ---------- */
+    const tensScore = scoreOf("tens-score");
+    function partsOf(n) {
+      const d = String(n).split("").map(Number).reverse(); // [ones, tens, hundreds, thousands]
+      const names = ["one", "ten", "hundred", "thousand"];
+      const bits = [];
+      for (let i = d.length - 1; i >= 0; i--)
+        bits.push(`${d[i]} ${names[i]}${d[i] === 1 ? "" : "s"}`);
+      return bits.join(", ").replace(/, ([^,]*)$/, " and $1");
+    }
+    function newTensRound() {
+      const ranges = [[10, 20], [21, 99], [100, 999], [1000, 9999]][LVL - 1];
+      const n = ranges[0] + rand(ranges[1] - ranges[0] + 1);
+      document.getElementById("tens-n").textContent = n;
+      const correct = partsOf(n);
+      const opts = new Set([correct]);
+      let guard = 0;
+      while (opts.size < 3 && guard++ < 50) {
+        const s = String(n);
+        let alt;
+        if (rand(2) === 0 && s.length > 1) {
+          alt = partsOf(Number(shuffle(s.split("")).join("")) || n + 1);
+        } else {
+          alt = partsOf(Math.max(1, n + (rand(2) ? 1 : -1) * (1 + rand(2)) * Math.pow(10, rand(s.length))));
+        }
+        if (alt !== correct) opts.add(alt);
+      }
+      ask({
+        box: "tens-choices", fb: "tens-feedback", score: tensScore,
+        options: shuffle([...opts]),
+        label: o => `<span style="font-size:1rem">${o}</span>`,
+        isRight: o => o === correct,
+        say: () => `Yes! ${n} is ${correct}!`,
+        next: newTensRound
+      });
+      speak(`How do we split ${n} into its parts?`);
+    }
+
+    /* ---------- round it ---------- */
+    const roundScore = scoreOf("round-score");
+    function newRoundRound() {
+      const conf = [
+        { max: 99, steps: [10] }, { max: 99, steps: [10] },
+        { max: 999, steps: [10, 100] }, { max: 9999, steps: [100, 1000] }
+      ][LVL - 1];
+      const step = conf.steps[rand(conf.steps.length)];
+      let n = 1 + rand(conf.max);
+      if (n % step === 0) n += 1 + rand(step - 1);
+      const ans = Math.round(n / step) * step;
+      const stepName = step === 10 ? "ten" : (step === 100 ? "hundred" : "thousand");
+      document.getElementById("round-q").innerHTML =
+        `Round <span class="q">${n}</span> to the nearest ${stepName}`;
+      const opts = shuffle([ans, Math.max(0, ans - step), ans + step]);
+      ask({
+        box: "round-choices", fb: "round-feedback", score: roundScore,
+        options: opts, label: o => o, isRight: o => o === ans,
+        say: () => `Yes! ${n} rounds to ${ans}!`,
+        next: newRoundRound
+      });
+      speak(`Round ${n} to the nearest ${stepName}!`);
+    }
+
+    /* ---------- roman numerals ---------- */
+    const romanScore = scoreOf("roman-score");
+    function toRoman(n) {
+      const map = [[100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+      let out = "";
+      for (const [v, s] of map) while (n >= v) { out += s; n -= v; }
+      return out;
+    }
+    function newRomanRound() {
+      const pools = [
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        Array.from({ length: 20 }, (_, i) => i + 1),
+        [...Array.from({ length: 20 }, (_, i) => i + 1), 30, 40, 50, 60, 90, 100]
+      ][LVL - 1];
+      const n = pools[rand(pools.length)];
+      const toNumber = rand(2) === 0;
+      const distract = shuffle(pools.filter(x => x !== n)).slice(0, 2);
+      if (toNumber) {
+        document.getElementById("roman-q").innerHTML = `<span class="q">${toRoman(n)}</span> = ?`;
+        ask({
+          box: "roman-choices", fb: "roman-feedback", score: romanScore,
+          options: shuffle([n, ...distract]), label: o => o, isRight: o => o === n,
+          say: () => `Yes! ${toRoman(n).split("").join(" ")} means ${n}!`,
+          next: newRomanRound
+        });
+        speak(`Which number does this Roman numeral mean?`);
+      } else {
+        document.getElementById("roman-q").innerHTML = `${n} = <span class="q">?</span>`;
+        ask({
+          box: "roman-choices", fb: "roman-feedback", score: romanScore,
+          options: shuffle([n, ...distract]), label: o => toRoman(o), isRight: o => o === n,
+          say: () => `Yes! The Romans wrote ${n} as ${toRoman(n).split("").join(" ")}!`,
+          next: newRomanRound
+        });
+        speak(`How did the Romans write ${n}?`);
+      }
+    }
+
+    function restartAll() {
+      newCountRound(); newBetweenRound(); newOddRound(); newOrderRound();
+      newCmpRound(); newTensRound(); newRoundRound(); newRomanRound();
+      speechSynthesis.cancel();
+    }
+    restartAll();
   </script>
 </body>
 </html>
