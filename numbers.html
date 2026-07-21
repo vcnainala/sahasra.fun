@@ -123,6 +123,18 @@
 
     .sum .q { color: var(--blue); font-weight: 600; }
 
+    /* taking away */
+    .sub-viz {
+      font-size: clamp(1.9rem, 6vw, 2.8rem);
+      letter-spacing: 0.15em;
+      margin: 26px 0 0;
+      min-height: 1.5em;
+    }
+
+    .sub-viz .gone { opacity: 0.25; filter: grayscale(1); }
+
+    .sub-sum { margin-top: 10px; }
+
     @media (max-width: 520px) {
       .choice { width: 78px; height: 78px; }
     }
@@ -134,7 +146,7 @@
 
     <header class="page-head">
       <h1>Numbers.</h1>
-      <p class="lede">Three little games. Tap anything — it talks back.</p>
+      <p class="lede">Four little games. Tap anything — it talks back.</p>
     </header>
 
     <div class="head-row">
@@ -142,6 +154,7 @@
         <button class="active" data-tab="count">Counting</button>
         <button data-tab="board">Hundred Board</button>
         <button data-tab="add">Adding</button>
+        <button data-tab="sub">Taking Away</button>
       </div>
     </div>
 
@@ -172,6 +185,18 @@
         <div class="sum" id="sum"></div>
         <div class="choices" id="add-choices"></div>
         <div class="feedback" id="add-feedback"></div>
+      </section>
+
+      <!-- Taking away -->
+      <section class="panel" id="panel-sub">
+        <div class="panel-top">
+          <h2>How many are left?</h2>
+          <span class="pill" id="sub-score">★ 0</span>
+        </div>
+        <div class="sub-viz" id="sub-viz"></div>
+        <div class="sum sub-sum" id="sub-sum"></div>
+        <div class="choices" id="sub-choices"></div>
+        <div class="feedback" id="sub-feedback"></div>
       </section>
     </main>
   </div>
@@ -269,6 +294,21 @@
         `Yes! ${a} plus ${b} makes ${a + b}!`, newAddRound);
     }
     newAddRound();
+
+    /* Taking away */
+    const subScore = { value: 0, el: document.getElementById("sub-score") };
+    function newSubRound() {
+      const a = 2 + rand(9);        // 2..10 to start with
+      const b = 1 + rand(a);        // 1..a, so the answer can even be zero
+      const emoji = ANIMALS[rand(ANIMALS.length)];
+      document.getElementById("sub-viz").innerHTML =
+        Array.from({ length: a }, (_, i) =>
+          `<span${i < a - b ? "" : ' class="gone"'}>${emoji}</span>`).join(" ");
+      document.getElementById("sub-sum").innerHTML = `${a} − ${b} = <span class="q">?</span>`;
+      buildRound("sub-choices", "sub-feedback", subScore, a - b,
+        `Yes! ${a} take away ${b} leaves ${a - b}!`, newSubRound);
+    }
+    newSubRound();
   </script>
 </body>
 </html>
