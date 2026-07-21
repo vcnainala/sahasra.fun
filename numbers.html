@@ -135,6 +135,54 @@
 
     .sub-sum { margin-top: 10px; }
 
+    /* more or less */
+    .cmp-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 4vw, 30px);
+      margin: 30px 0 34px;
+    }
+
+    .cmp-card {
+      background: var(--fill);
+      border-radius: 22px;
+      padding: 20px 24px;
+      min-width: clamp(110px, 24vw, 150px);
+    }
+
+    .cmp-card .n {
+      font-size: clamp(2.6rem, 8vw, 3.6rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cmp-card .pets {
+      margin-top: 8px;
+      font-size: 1.05rem;
+      letter-spacing: 0.1em;
+      line-height: 1.5;
+      max-width: 9em;
+    }
+
+    .cmp-sym {
+      font-size: clamp(2.6rem, 8vw, 3.6rem);
+      font-weight: 600;
+      color: var(--blue);
+      min-width: 1.2em;
+    }
+
+    .sym-choice .s { font-size: 1.9rem; font-weight: 600; line-height: 1.1; display: block; }
+    .sym-choice .t { font-size: 0.72rem; font-weight: 600; color: var(--ink-2); display: block; margin-top: 3px; }
+    .sym-choice.right .t { color: #fff; }
+
+    .croc-hint {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: var(--ink-3);
+    }
+
     @media (max-width: 520px) {
       .choice { width: 78px; height: 78px; }
     }
@@ -146,7 +194,7 @@
 
     <header class="page-head">
       <h1>Numbers.</h1>
-      <p class="lede">Four little games. Tap anything — it talks back.</p>
+      <p class="lede">Five little games. Tap anything — it talks back.</p>
     </header>
 
     <div class="head-row">
@@ -155,6 +203,7 @@
         <button data-tab="board">Hundred Board</button>
         <button data-tab="add">Adding</button>
         <button data-tab="sub">Taking Away</button>
+        <button data-tab="cmp">More or Less</button>
       </div>
     </div>
 
@@ -197,6 +246,22 @@
         <div class="sum sub-sum" id="sub-sum"></div>
         <div class="choices" id="sub-choices"></div>
         <div class="feedback" id="sub-feedback"></div>
+      </section>
+
+      <!-- More or less -->
+      <section class="panel" id="panel-cmp">
+        <div class="panel-top">
+          <h2>Which sign goes in the middle?</h2>
+          <span class="pill" id="cmp-score">★ 0</span>
+        </div>
+        <div class="cmp-row">
+          <div class="cmp-card"><div class="n" id="cmp-a"></div><div class="pets" id="cmp-a-pets"></div></div>
+          <div class="cmp-sym" id="cmp-sym">?</div>
+          <div class="cmp-card"><div class="n" id="cmp-b"></div><div class="pets" id="cmp-b-pets"></div></div>
+        </div>
+        <div class="choices" id="cmp-choices"></div>
+        <div class="feedback" id="cmp-feedback"></div>
+        <div class="croc-hint">🐊 The crocodile mouth always opens toward the bigger number!</div>
       </section>
     </main>
   </div>
@@ -309,6 +374,60 @@
         `Yes! ${a} take away ${b} leaves ${a - b}!`, newSubRound);
     }
     newSubRound();
+
+    /* More or less */
+    const cmpScore = { value: 0, el: document.getElementById("cmp-score") };
+    const SIGNS = [
+      { s: "<", t: "less than", say: "less than" },
+      { s: "=", t: "the same", say: "equal to" },
+      { s: ">", t: "greater than", say: "greater than" }
+    ];
+    function newCmpRound() {
+      const a = 1 + rand(9);
+      let b = 1 + rand(9);
+      if (rand(6) === 0) b = a;   // sometimes they match
+      const emoji = ANIMALS[rand(ANIMALS.length)];
+      const answer = a < b ? "<" : (a > b ? ">" : "=");
+      document.getElementById("cmp-a").textContent = a;
+      document.getElementById("cmp-b").textContent = b;
+      document.getElementById("cmp-a-pets").textContent = Array(a).fill(emoji).join(" ");
+      document.getElementById("cmp-b-pets").textContent = Array(b).fill(emoji).join(" ");
+      document.getElementById("cmp-sym").textContent = "?";
+      const feedback = document.getElementById("cmp-feedback");
+      feedback.textContent = "";
+      feedback.classList.remove("good");
+      const box = document.getElementById("cmp-choices");
+      box.innerHTML = "";
+      SIGNS.forEach(sign => {
+        const btn = document.createElement("button");
+        btn.className = "choice sym-choice";
+        btn.innerHTML = `<span class="s">${sign.s}</span><span class="t">${sign.t}</span>`;
+        btn.addEventListener("click", () => {
+          if (sign.s === answer) {
+            btn.classList.add("right");
+            cmpScore.value++;
+            cmpScore.el.textContent = "★ " + cmpScore.value;
+            document.getElementById("cmp-sym").textContent = answer;
+            feedback.textContent = PRAISE[rand(PRAISE.length)];
+            feedback.classList.add("good");
+            const explain = answer === "="
+              ? `Yes! ${a} is equal to ${b} — they are the same!`
+              : `Yes! ${a} is ${SIGNS.find(x => x.s === answer).say} ${b}. The crocodile mouth opens toward the bigger number!`;
+            speak(explain);
+            setTimeout(newCmpRound, 2600);
+          } else {
+            btn.classList.add("wrong");
+            feedback.textContent = OOPS[rand(OOPS.length)];
+            speak("Try again! Count each side.");
+            setTimeout(() => btn.classList.remove("wrong"), 450);
+          }
+        });
+        box.appendChild(btn);
+      });
+      if (document.getElementById("panel-cmp").classList.contains("active"))
+        speak(`${a}... and ${b}. Which sign goes in the middle?`);
+    }
+    newCmpRound();
   </script>
 </body>
 </html>
